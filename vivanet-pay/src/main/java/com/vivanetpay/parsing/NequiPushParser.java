@@ -25,6 +25,8 @@ public final class NequiPushParser extends AbstractTemplateParser {
 
     private static final List<Reject> REJECTS = List.of(
             Reject.of("\\b(?:enviaste|pagaste|retiraste|recargaste|transferiste|compraste|sacaste|giraste)\\b", "movimiento propio"),
+            Reject.of("envio\\s+exitoso|tu\\s+plata\\s+llego|nequi\\s+destino|ya\\s+le\\s+llego|no\\s+se\\s+puede\\s+cancelar",
+                    "confirmación de un envío propio"),
             Reject.of("te\\s+(?:pidio|pide|esta\\s+pidiendo|cobro|cobra|solicito|solicita)\\b|solicitud\\s+de\\s+(?:dinero|plata|pago)|"
                     + "cobro\\s+pendiente|\\bcobro\\b", "cobro o solicitud de dinero"),
             Reject.of("\\bcodigo\\b|\\bclave\\b|\\bcontrasena\\b|\\btoken\\b|no\\s+(?:lo\\s+)?compartas|\\botp\\b", "código de seguridad"),

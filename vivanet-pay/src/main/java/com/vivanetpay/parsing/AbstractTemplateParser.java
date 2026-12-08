@@ -95,7 +95,12 @@ abstract class AbstractTemplateParser implements VersionedParser {
         String folded = fold(text);
         for (Reject r : rejects()) {
             if (r.pattern().matcher(folded).find()) {
-                return ParseResult.notRecognized(id(), "Mensaje descartado, no es un ingreso (" + r.reason() + ")");
+                // Si además coincide una plantilla de ingreso, el caso es dudoso: a revisión (nunca se descarta solo
+                // un posible pago). Si no coincide ninguna, es un aviso que no es ingreso y se descarta sin revisión.
+                boolean looksLikeIncome = templates().stream().anyMatch(t -> t.pattern().matcher(folded).find());
+                return looksLikeIncome
+                        ? ParseResult.notRecognized(id(), "Mensaje descartado, no es un ingreso (" + r.reason() + ")")
+                        : ParseResult.notIncome(id(), r.reason());
             }
         }
         for (Template t : templates()) {

@@ -49,6 +49,10 @@ public final class ConservativeValidationPolicy implements ValidationPolicy {
         if (!failures.isEmpty()) {
             return new PolicyDecision(EventStatus.RECHAZADO, AnnouncementKind.NONE, failures);
         }
+        if (in.parse().isNotIncome()) {
+            // Aviso conocido que no es dinero recibido (p. ej. "Tu plata llegó con éxito" de un envío propio).
+            return new PolicyDecision(EventStatus.RECHAZADO, AnnouncementKind.NONE, in.parse().reason());
+        }
         AnnouncementKind unconfirmed = config.announceUnconfirmed() ? AnnouncementKind.POSIBLE_PAGO : AnnouncementKind.NONE;
         if (in.idempotency().isAmbiguous()) {
             return new PolicyDecision(EventStatus.PENDIENTE_REVISION, unconfirmed, in.idempotency().reason());

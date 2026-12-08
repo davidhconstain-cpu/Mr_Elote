@@ -254,4 +254,33 @@ class TrustedSourcePolicyTest {
         assertThat(a2.status()).isEqualTo(EventStatus.PENDIENTE_REVISION);
         assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(50_000L);
     }
+    @Test
+    void confirmacionDeEnvioPropioSeDescartaSolaSinRevisionNiVoz() throws Exception {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult r = ingest(android("md-1", "Tu plata llegó con éxito 💜\nEnvío exitoso, la plata ya está en el "
+                + "Nequi destino.✈ Recuerda que no se puede cancelar. Avísale a tu amigo que ya le llegó. ✨",
+                "com.nequi.MobileApp", true));
+        assertThat(r.status()).isEqualTo(EventStatus.RECHAZADO);
+        assertThat(r.reason()).contains("No es un pago recibido").contains("envío propio");
+        assertThat(app.ctx.reviewService().pending(10)).isEmpty();
+        assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
+        assertThat(app.speech.spoken()).isEmpty();
+    }
+
+    @Test
+    void textoDeIngresoConPalabraSospechosaVaARevisionYNoSeDescarta() {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult r = ingest(android("md-2", "JUAN PÉREZ te envió $50.000. Recuerda revisar tu saldo",
+                "com.nequi.MobileApp", true));
+        assertThat(r.status()).isEqualTo(EventStatus.PENDIENTE_REVISION);
+    }
+
+    @Test
+    void pagoRealDeHoyConFormatoSinSignoSeConfirma() {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult r = ingest(android("md-3", "Envío\nSEBASTIAN QUINTERO te envió 1000, ¡lo mejor!",
+                "com.nequi.MobileApp", true));
+        assertThat(r.status()).isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
+        assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(1_000L);
+    }
 }

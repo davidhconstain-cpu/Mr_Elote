@@ -45,6 +45,22 @@ public record ParseResult(String parserId,
         return s == null || s.isBlank() ? null : s.trim();
     }
 
+    /** Prefijo del motivo cuando el texto es un aviso conocido que NO es un ingreso (envío propio, cobro, promoción...). */
+    public static final String NOT_INCOME_PREFIX = "No es un pago recibido";
+
+    /**
+     * Aviso reconocido como "no es un ingreso" (p. ej. confirmación de un envío propio). La política lo descarta
+     * automáticamente sin pasar por revisión.
+     */
+    public static ParseResult notIncome(String parserId, String why) {
+        return notRecognized(parserId, NOT_INCOME_PREFIX + " (" + why + ")");
+    }
+
+    /** @return true si el parser identificó con certeza que el aviso no es un ingreso. */
+    public boolean isNotIncome() {
+        return !recognized && reason != null && reason.startsWith(NOT_INCOME_PREFIX);
+    }
+
     /** Resultado no reconocido con motivo. */
     public static ParseResult notRecognized(String parserId, String reason) {
         return new ParseResult(parserId, false, null, null, null, null, null, null, 0.0, reason);

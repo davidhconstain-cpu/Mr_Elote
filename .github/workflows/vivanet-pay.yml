@@ -108,7 +108,10 @@ jobs:
         shell: bash
         run: |
           v=$(mvn -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
-          echo "app=${v%%-*}" >> "$GITHUB_OUTPUT"
+          base="${v%%-*}"
+          # Windows Installer solo actualiza encima si la versión SUBE: el tercer número es el número de
+          # ejecución del CI (MSI admite hasta 65535), así cada instalador nuevo reemplaza al anterior.
+          echo "app=${base%.*}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           echo "jar=vivanet-pay-$v.jar" >> "$GITHUB_OUTPUT"
       - name: Preparar WiX Toolset 3 (requerido por jpackage de JDK 21 para .msi)
         shell: pwsh

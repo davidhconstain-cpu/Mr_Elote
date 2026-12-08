@@ -23,7 +23,7 @@ Fuentes del valor provisional: `docs/ARQUITECTURA.md` (tabla de decisiones provi
 | DP-06 | Multiempresa | Alta | Una instalación = un negocio; sin campo de empresa en la base | Abierta |
 | DP-07 | Licenciamiento | Alta | Prueba local de 14 días; sin validación en línea | Abierta |
 | DP-08 | Formato de exportación | Media | CSV con `;` y Excel `.xlsx` | **Decidida (24/11/2026)** |
-| DP-09 | Contenido y voz de los anuncios | Media | Monto y entidad; sin remitente; volumen 80, velocidad 0 | Abierta |
+| DP-09 | Contenido y voz de los anuncios | Media | Monto, entidad **y remitente**; voz elegible en pantalla; volumen 80, velocidad 0 | **Decidida (08/12/2026)** |
 | DP-10 | Retención de datos, logs y respaldos | Alta | Eventos sin borrado; logs 30 días / 300 MB; respaldos sin límite | Abierta |
 | DP-11 | Canal de instalación | Media | Instalador `.exe`/`.msi` sin firmar, por usuario | Abierta |
 | DP-12 | Correcciones y anulaciones | Alta | Cualquiera con nombre puede validar o descartar; sin corregir importes | Abierta |
@@ -158,6 +158,11 @@ Fuentes del valor provisional: `docs/ARQUITECTURA.md` (tabla de decisiones provi
 ## DP-09. Contenido y voz de los anuncios
 
 **Pregunta IDD:** ¿anunciar monto y banco solamente, o también remitente? ¿Qué voz y volumen por defecto?
+
+**Decisión del propietario (08/12/2026):** decir también el nombre de quien paga y poder elegir la voz.
+"Pago recibido de Sebastian Quintero por 1.000 pesos desde Nequi." La casilla *Voz → Decir el nombre de quien paga*
+viene activada y se puede apagar; la lista *Voz* muestra las voces instaladas en Windows (Automática = español,
+preferiblemente de Colombia). El nombre se limpia (solo letras) y se recorta a 40 caracteres.
 
 **Valor provisional**
 

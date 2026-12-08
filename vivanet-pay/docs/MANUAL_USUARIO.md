@@ -296,7 +296,10 @@ Mientras esté apagado, Vivanet Pay no recibe avisos. Los correos de Gmail que l
 Vivanet Pay trabaja en pesos enteros, como `$125.000`. Un aviso con centavos no se redondea: pasa a revisión.
 
 **¿Puedo cambiar la voz o el remitente en el anuncio?**
-El volumen y la velocidad se cambian en **Voz**. El remitente no se anuncia por defecto. Cambiar la voz o el contenido del anuncio es una configuración técnica; consulte al proveedor.
+Sí, en la pantalla **Voz**:
+- **Decir el nombre de quien paga**: viene activado ("Pago recibido de Ana Pérez por 50.000 pesos desde Nequi."). Desactívelo si no quiere que los clientes escuchen los nombres.
+- **Voz**: elija entre las voces instaladas en Windows y pulse **Probar voz**. *Automática* usa una voz en español, de preferencia de Colombia. Para tener más voces: Configuración de Windows → Hora e idioma → Idioma y región → Español → Opciones → Voz.
+- **Volumen** y **velocidad**.
 
 ---
 

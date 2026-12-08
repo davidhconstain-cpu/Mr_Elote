@@ -136,14 +136,31 @@ public final class MainWindow {
         }
     }
 
+    /** Clave del aviso visible (p. ej. "conector:GMAIL") para poder quitarlo cuando el problema se resuelve. */
+    private String bannerKey;
+
     public void banner(String message) {
+        banner(null, message);
+    }
+
+    /** Muestra un aviso asociado a una clave; {@link #clearBanner(String)} lo quita solo si sigue siendo ese. */
+    public void banner(String key, String message) {
+        bannerKey = key;
         banner.setText("⚠ " + message);
         bannerBar.setAccessibleText("Aviso: " + message);
         bannerBar.setVisible(true);
         bannerBar.setManaged(true);
     }
 
+    /** Quita el aviso si el visible corresponde a esa clave (no borra avisos más recientes de otro origen). */
+    public void clearBanner(String key) {
+        if (key != null && key.equals(bannerKey)) {
+            hideBanner();
+        }
+    }
+
     private void hideBanner() {
+        bannerKey = null;
         bannerBar.setVisible(false);
         bannerBar.setManaged(false);
     }

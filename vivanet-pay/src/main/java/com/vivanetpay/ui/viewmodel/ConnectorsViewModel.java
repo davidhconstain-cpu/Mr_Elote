@@ -55,7 +55,7 @@ public record ConnectorsViewModel(String id, String name, String status, String 
         boolean authorizable = c instanceof AuthorizableConnector;
         boolean authorized = authorizable && ((AuthorizableConnector) c).isAuthorized();
         return new ConnectorsViewModel(c.id(), c.displayName(), Formats.connectorStatus(s.status()),
-                s.detail(), Formats.recommendedAction(s.status()), Formats.time(s.lastSuccessAt()),
+                s.detail(), Formats.recommendedAction(s.type(), s.status()), Formats.time(s.lastSuccessAt()),
                 s.status() == ConnectorStatus.PAUSADO, authorizable, c instanceof AndroidWebhookConnector || testMethod(c).isPresent(),
                 authorized);
     }

@@ -180,6 +180,21 @@ public final class IngestionService implements EventSink, AutoCloseable {
                                    EventCandidate candidate, Instant occurredAt, String headersJson,
                                    String extractedJson, Instant now) throws java.sql.SQLException {
         IdempotencyDecision idem = idempotency.evaluate(candidate, events.lookup(c));
+        boolean corroboration = false;
+        String corroborationDetail = null;
+        if (idem.isCorroboration()) {
+            // Solo se acepta como "el mismo pago por el otro canal" si este aviso también pasa su propia regla de
+            // confianza; si no, se trata como coincidencia ambigua y va a revisión.
+            PolicyDecision own = policy.decide(new PolicyInput(raw, parse, checks,
+                    new IdempotencyDecision(IdempotencyDecision.Outcome.NUEVO, idem.idempotencyKey(),
+                            idem.fingerprint(), null, null)));
+            if (own.status() == EventStatus.VALIDADO_POR_FUENTE) {
+                corroboration = true;
+                corroborationDetail = own.reason();
+            } else {
+                idem = idem.asAmbiguous();
+            }
+        }
         List<EventStatus> trail = new ArrayList<>();
         trail.add(EventStatus.RECIBIDO);
         if (parse.recognized()) {
@@ -192,7 +207,15 @@ public final class IngestionService implements EventSink, AutoCloseable {
         for (RuleCheck rc : checks) {
             validations.add(new Validation(null, null, rc.rule(), rc.result(), rc.reason(), now, Actors.SYSTEM));
         }
-        if (idem.isDuplicate()) {
+        if (corroboration) {
+            finalStatus = EventStatus.DUPLICADO;
+            reason = "Corrobora el pago del evento #" + idem.matchedEventId() + " (no se cuenta dos veces). "
+                    + idem.reason();
+            announcement = AnnouncementKind.NONE;
+            validations.add(new Validation(null, null, RULE_IDEMPOTENCY, ValidationResult.APROBADO, reason, now, Actors.SYSTEM));
+            validations.add(new Validation(null, null, RULE_POLICY_PREFIX + "CORROBORACION", ValidationResult.APROBADO,
+                    corroborationDetail, now, Actors.SYSTEM));
+        } else if (idem.isDuplicate()) {
             finalStatus = EventStatus.DUPLICADO;
             reason = idem.reason();
             announcement = AnnouncementKind.NONE;
@@ -227,7 +250,8 @@ public final class IngestionService implements EventSink, AutoCloseable {
         PaymentEvent event = new PaymentEvent(null, raw.source(), raw.connectorId(), raw.externalEventId(),
                 raw.sourceTimestamp(), raw.receivedAt(), raw.subject(), raw.sender(), raw.rawText(), finalStatus, reason,
                 idem.fingerprint(), idem.isDuplicate() ? null : idem.idempotencyKey(),
-                idem.isDuplicate() ? idem.matchedEventId() : null, idem.isAmbiguous() ? idem.matchedEventId() : null,
+                idem.isDuplicate() || corroboration ? idem.matchedEventId() : null,
+                idem.isAmbiguous() ? idem.matchedEventId() : null,
                 parse.parserId(), parse.confidence(), raw.correlationId(), raw.historical(), null, now, now);
         IngestionWriter.Ids ids = writer.write(c, new IngestionWriter.Record(event, headersJson, extractedJson, tx,
                 validations, trail));

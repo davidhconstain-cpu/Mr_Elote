@@ -247,6 +247,15 @@ public final class WebhookRequestProcessor {
         }
     }
 
+    /**
+     * Identificador externo = eventId del emisor + huella corta del texto. Un reintento (mismo eventId y mismo texto)
+     * sigue siendo duplicado exacto, pero dos notificaciones distintas que el teléfono numere igual (p. ej.
+     * {@code md-{system_time}} en segundos, dos pagos en el mismo segundo) ya no se confunden ni se pierde la segunda.
+     */
+    static String externalId(String eventId, String rawText) {
+        return eventId + "#" + com.vivanetpay.validation.Fingerprint.sha256(rawText).substring(0, 16);
+    }
+
     /** Mapeo al contrato común (Anexo B). No interpreta importes. */
     RawEvent toRawEvent(WebhookPayload p, Instant receivedAt) {
         String title = p.title() == null ? "" : p.title().strip();
@@ -261,7 +270,7 @@ public final class WebhookRequestProcessor {
             headers.put("android.device", p.device());
         }
         return RawEvent.builder(EventSource.ANDROID_NEQUI, connectorId)
-                .externalEventId(p.eventId())
+                .externalEventId(externalId(p.eventId(), rawText))
                 .sourceTimestamp(p.capturedAt())
                 .receivedAt(receivedAt)
                 .subject(title.isEmpty() ? null : title)

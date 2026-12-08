@@ -186,7 +186,9 @@ public final class PaymentEventRepository {
         return new IdempotencyLookup() {
             @Override
             public Optional<Long> findByIdempotencyKey(String key) {
-                return single("SELECT id FROM payment_event WHERE idempotency_key = ? AND " + ORIGINAL, key);
+                // Sin filtrar ORIGINAL: una corroboración (DUPLICADO de otra fuente) conserva su propia clave para
+                // que una re-entrega del mismo correo/aviso quede como duplicado exacto y no como ambigua.
+                return single("SELECT id FROM payment_event WHERE idempotency_key = ? AND status <> 'ERROR'", key);
             }
 
             @Override
@@ -197,7 +199,9 @@ public final class PaymentEventRepository {
 
             @Override
             public List<SimilarEvent> findSameAmountBetween(long amount, Instant from, Instant to) {
-                String sql = "SELECT e.id, e.source, e.external_id, t.sender, t.occurred_at FROM payment_event e "
+                String sql = "SELECT e.id, e.source, e.external_id, t.sender, t.occurred_at, e.status, e.raw_text, "
+                        + "EXISTS (SELECT 1 FROM payment_event d WHERE d.duplicate_of_event_id = e.id "
+                        + "AND d.source <> e.source) AS corroborated FROM payment_event e "
                         + "JOIN payment_transaction t ON t.event_id = e.id WHERE t.amount = ? AND t.occurred_at BETWEEN ? AND ? "
                         + "AND e.duplicate_of_event_id IS NULL AND e.status NOT IN ('ERROR','RECHAZADO') ORDER BY e.id";
                 try (PreparedStatement ps = c.prepareStatement(sql)) {
@@ -208,7 +212,9 @@ public final class PaymentEventRepository {
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
                             out.add(new SimilarEvent(rs.getLong(1), EventSource.valueOf(rs.getString(2)), rs.getString(3),
-                                    rs.getString(4), Jdbc.getInstant(rs, "occurred_at")));
+                                    rs.getString(4), Jdbc.getInstant(rs, "occurred_at"),
+                                    EventStatus.valueOf(rs.getString("status")), rs.getBoolean("corroborated"),
+                                    rs.getString("raw_text")));
                         }
                     }
                     return out;

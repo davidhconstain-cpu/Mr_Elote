@@ -173,8 +173,15 @@ public class MainApp extends Application implements UiContext.Shell {
             }
             case AppEvent.ConnectorStatusChanged c when c.current().status().needsAttention()
                     && c.current().status() != ConnectorStatus.PAUSADO ->
-                notifyUser("Conector " + c.current().type() + ": " + c.current().status().label(),
-                        Formats.recommendedAction(c.current().status()), true);
+                notifyUser("conector:" + c.current().type(),
+                        Formats.connectorType(c.current().type()) + ": " + c.current().status().label(),
+                        Formats.recommendedAction(c.current().type(), c.current().status()), true);
+            case AppEvent.ConnectorStatusChanged c when c.current().status() == ConnectorStatus.CONECTADO -> {
+                // Se recuperó: quitar el aviso de ese conector si sigue en pantalla.
+                if (window != null) {
+                    window.clearBanner("conector:" + c.current().type());
+                }
+            }
             case AppEvent.EventNeedsReview r ->
                 notifyUser("Pago por verificar", "Hay un evento pendiente de revisión.", false);
             default -> { }
@@ -193,11 +200,15 @@ public class MainApp extends Application implements UiContext.Shell {
     }
 
     private void notifyUser(String title, String message, boolean error) {
+        notifyUser(null, title, message, error);
+    }
+
+    private void notifyUser(String key, String title, String message, boolean error) {
         if (trayInstalled) {
             tray.notify(title, message, error);
         }
-        if (!trayInstalled || stage.isShowing()) {
-            banner(title + ": " + message);
+        if ((!trayInstalled || stage.isShowing()) && window != null) {
+            window.banner(key, title + ": " + message);
         }
     }
 

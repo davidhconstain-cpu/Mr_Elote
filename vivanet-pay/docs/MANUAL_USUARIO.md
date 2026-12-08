@@ -244,7 +244,7 @@ Revise que *Anunciar pagos por voz* esté marcado y que la voz no esté silencia
 Es lo esperado. Vivanet Pay no confirma pagos por sí sola. Revise el dinero en su banco o en Nequi y pulse **Validar** en **Pendientes**.
 
 **Un mismo pago aparece dos veces.**
-Vivanet Pay lo detecta como **Duplicado** cuando llega con el mismo identificador. Si aparece dos veces como *Por verificar* (por ejemplo, desde Gmail y desde el celular), uno queda en **Pendientes** como posible duplicado. Descarte el que sobra con el motivo *"duplicado"*.
+Vivanet Pay lo detecta como **Duplicado** cuando llega con el mismo identificador. Si el mismo pago llega por el celular y por Gmail, el segundo aviso queda como **Duplicado (corroboración)** enlazado al primero y **no** se cuenta dos veces ni pasa por Pendientes. Solo queda en **Pendientes** como posible duplicado cuando no se puede emparejar con seguridad (por ejemplo, un correo sin firma válida, o la misma notificación repetida en pocos minutos). En ese caso, descarte el que sobra con el motivo *"duplicado"*.
 
 **El celular no envía avisos.**
 Revise que el celular y el computador estén en la **misma red Wi-Fi**, que el computador esté encendido y que MacroDroid no esté cerrado por el ahorro de batería. El proveedor puede ayudarle con la configuración. Detalles en [`MACRODROID.md`](MACRODROID.md).

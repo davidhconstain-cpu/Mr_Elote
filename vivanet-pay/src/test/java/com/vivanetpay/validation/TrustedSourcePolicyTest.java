@@ -131,14 +131,14 @@ class TrustedSourcePolicyTest {
     }
 
     @Test
-    void duplicadoEntreFuentesVaARevisionSinDobleConteo() throws Exception {
+    void duplicadoEntreFuentesSeRegistraComoCorroboracionSinDobleConteo() throws Exception {
         app = TestApp.createReal(dir, Map.of());
         IngestionResult first = ingest(android("a-1", "JUAN PEREZ te envió $50.000", "com.nequi.MobileApp", true));
         assertThat(first.status()).isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
         app.clock.advance(Duration.ofMinutes(2));
         IngestionResult second = ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false));
-        assertThat(second.status()).isEqualTo(EventStatus.PENDIENTE_REVISION);
-        assertThat(second.reason()).containsIgnoringCase("duplicado");
+        assertThat(second.status()).isEqualTo(EventStatus.DUPLICADO);
+        assertThat(second.reason()).contains("Corrobora");
         var today = app.ctx.dashboardService().today();
         assertThat(today.confirmedTotal()).as("solo el primero cuenta como confirmado").isEqualTo(50_000L);
         assertThat(today.confirmedCount()).isEqualTo(1);
@@ -190,5 +190,68 @@ class TrustedSourcePolicyTest {
         assertThat(c.automaticValidationEnabled()).isTrue();
         assertThat(c.trustedSources()).containsExactlyInAnyOrder(EventSource.ANDROID_NEQUI, EventSource.GMAIL);
         assertThat(app.ctx.validationPolicy().id()).isEqualTo(TrustedSourceValidationPolicy.ID);
+    }
+    @Test
+    void elMismoPagoPorCelularYGmailSeCuentaUnaVezSinIrARevision() throws Exception {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult a = ingest(android("a-1", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        assertThat(a.status()).isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
+        app.clock.advance(Duration.ofMinutes(2));
+        IngestionResult g = ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false));
+
+        assertThat(g.status()).isEqualTo(EventStatus.DUPLICADO);
+        var ev = app.ctx.eventRepository().findById(g.eventId()).orElseThrow();
+        assertThat(ev.duplicateOfEventId()).isEqualTo(a.eventId());
+        assertThat(ev.statusReason()).contains("Corrobora el pago del evento #" + a.eventId());
+        assertThat(app.ctx.reviewService().pending(10)).isEmpty();
+        assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(50_000L);
+        assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
+        assertThat(app.speech.spoken()).containsExactly("Pago recibido por 50.000 pesos desde Nequi.");
+
+        // Re-entrega del mismo correo: duplicado exacto, tampoco a revisión.
+        assertThat(ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false)).status())
+                .isEqualTo(EventStatus.DUPLICADO);
+        assertThat(app.ctx.reviewService().pending(10)).isEmpty();
+    }
+
+    @Test
+    void dosPagosIgualesDelMismoClienteSeEmparejanUnoAUno() throws Exception {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult a1 = ingest(android("a-1", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        app.clock.advance(Duration.ofMinutes(4));
+        IngestionResult a2 = ingest(android("a-2", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        assertThat(a2.status()).as("4 min después ya no es aviso repetido").isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
+        app.clock.advance(Duration.ofMinutes(1));
+        IngestionResult g1 = ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false));
+        IngestionResult g2 = ingest(gmail("g-2", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false));
+        IngestionResult g3 = ingest(gmail("g-3", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false));
+
+        assertThat(g1.status()).isEqualTo(EventStatus.DUPLICADO);
+        assertThat(g2.status()).isEqualTo(EventStatus.DUPLICADO);
+        assertThat(List.of(g1.matchedEventId(), g2.matchedEventId())).containsExactlyInAnyOrder(a1.eventId(), a2.eventId());
+        assertThat(g3.status()).as("un tercer correo sin pareja va a revisión").isEqualTo(EventStatus.PENDIENTE_REVISION);
+        assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(100_000L);
+    }
+
+    @Test
+    void correoSinAutenticacionNoCorroboraYVaARevision() {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult a = ingest(android("a-1", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        app.clock.advance(Duration.ofMinutes(1));
+        IngestionResult g = ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", null, false));
+        assertThat(g.status()).isEqualTo(EventStatus.PENDIENTE_REVISION);
+        assertThat(app.ctx.eventRepository().findById(g.eventId()).orElseThrow().possibleDuplicateOfEventId())
+                .isEqualTo(a.eventId());
+    }
+
+    @Test
+    void notificacionRepetidaConOtroIdVaARevisionYNoSeCuentaDoble() {
+        app = TestApp.createReal(dir, Map.of());
+        IngestionResult a1 = ingest(android("md-1", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        app.clock.advance(Duration.ofSeconds(20));
+        IngestionResult a2 = ingest(android("md-2", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
+        assertThat(a1.status()).isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
+        assertThat(a2.status()).isEqualTo(EventStatus.PENDIENTE_REVISION);
+        assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(50_000L);
     }
 }

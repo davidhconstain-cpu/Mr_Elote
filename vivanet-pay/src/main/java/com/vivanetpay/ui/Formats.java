@@ -2,6 +2,7 @@ package com.vivanetpay.ui;
 
 import com.vivanetpay.domain.AppTime;
 import com.vivanetpay.domain.ConnectorStatus;
+import com.vivanetpay.domain.ConnectorType;
 import com.vivanetpay.domain.CopAmount;
 import com.vivanetpay.domain.EventSource;
 import com.vivanetpay.domain.EventStatus;
@@ -74,11 +75,31 @@ public final class Formats {
         };
     }
 
+    /** Nombre legible del tipo de conector. */
+    public static String connectorType(ConnectorType t) {
+        return switch (t) {
+            case GMAIL -> "Gmail";
+            case ANDROID_WEBHOOK -> "Celular Android";
+        };
+    }
+
+    /** Acción recomendada según el tipo de conector: Gmail no depende del teléfono y el celular no de Google. */
+    public static String recommendedAction(ConnectorType t, ConnectorStatus s) {
+        if (s == ConnectorStatus.DESCONECTADO) {
+            return switch (t) {
+                case GMAIL -> "Revisa la conexión a Internet de este equipo; se reintentará solo.";
+                case ANDROID_WEBHOOK -> "Revisa que el celular esté en la misma Wi-Fi y MacroDroid activo; "
+                        + "se reintentará solo.";
+            };
+        }
+        return recommendedAction(s);
+    }
+
     /** Acción recomendada en español claro para cada estado de conector (RNF-009). */
     public static String recommendedAction(ConnectorStatus s) {
         return switch (s) {
             case CONECTADO -> "No necesitas hacer nada.";
-            case DESCONECTADO -> "Revisa la conexión a Internet y del teléfono; se reintentará solo.";
+            case DESCONECTADO -> "Revisa la conexión; se reintentará solo.";
             case REQUIERE_AUTORIZACION -> "Pulsa \"Autorizar\" para volver a conectar la cuenta.";
             case ERROR -> "Revisa Diagnóstico; si persiste, exporta el paquete de diagnóstico y contacta soporte.";
             case PAUSADO -> "La captura está en pausa. Pulsa \"Reanudar\" para volver a recibir pagos.";

@@ -5,7 +5,8 @@ automáticamente a **Vivanet Pay** en el computador. No necesita conocimientos t
 
 > **Importante:** una notificación de Nequi **no es un comprobante bancario**. Por decisión del propietario
 > (DP-01), Vivanet Pay **confirma automáticamente** los avisos de Nequi que llegan por este canal autenticado y
-> cumplen reglas estrictas (ver `docs/DECISIONES_PENDIENTES.md`); los demás quedan "por verificar". Ante cualquier
+> cumplen reglas estrictas (ver `docs/DECISIONES_PENDIENTES.md`) y aparecen como **Confirmado y anunciado**; los
+> que no las cumplen quedan "por verificar" o en revisión. Ante cualquier
 > duda, revise la app de Nequi. Puede volver al modo manual en *Configuración → Confirmar automáticamente pagos de
 > fuentes verificadas*.
 
@@ -60,12 +61,11 @@ Necesita:
 
 ---
 
-## Paso 3. Crear la variable contador
+## Paso 3. (Ya no hace falta) variable contador
 
-Sirve para que cada aviso tenga un **identificador único**, así Vivanet Pay nunca cuenta dos veces el mismo pago.
-
-1. En MacroDroid toque **Variables** (o *Variables globales*) → **+**.
-2. Nombre: `vivanet_seq` · Tipo: **Entero** · Valor inicial: `0`.
+Versiones anteriores de esta guía pedían una variable `vivanet_seq`. **No es necesaria**: Vivanet Pay combina el
+`eventId` con una huella del texto de la notificación, así que dos pagos distintos que lleguen en el mismo segundo
+no se confunden, y un reintento del mismo aviso no se cuenta dos veces. Si ya la creó, puede dejarla o borrarla.
 
 ---
 
@@ -81,38 +81,38 @@ Sirve para que cada aviso tenga un **identificador único**, así Vivanet Pay nu
 
 ### Acciones (en este orden)
 
-5. **+ Acción → Variables → Fijar valor de variable** → `vivanet_seq` → **Incrementar en 1**.
-6. **+ Acción → Conectividad → Solicitud HTTP** (HTTP Request) y configure:
+5. **+ Acción → Conectividad → Solicitud HTTP** (HTTP Request) y configure:
    - **Método:** `POST`
    - **URL:** la dirección del Paso 1, por ejemplo `http://192.168.1.20:47390/v1/events`
-   - **Tipo de contenido / Content-Type:** `application/json`
-   - **Cabeceras (Headers):** agregue una:
+   - **Pestaña "Cuerpo del Contenido" → Tipo de contenido:** `application/json`
+   - **Pestaña "Parámetros de Encabezado":** toque **+** y agregue una:
      - Nombre: `Authorization`
-     - Valor: `Bearer ` seguido del secreto copiado (con un espacio después de *Bearer*). Ejemplo:
-       `Bearer AbC123...` (el suyo será distinto).
-   - **Cuerpo (Body):** copie el contenido del archivo `tools/macrodroid/payload-template.json`:
+     - Valor: `Bearer ` seguido del secreto copiado (con un espacio después de *Bearer*, sin saltos de línea).
+       Ejemplo: `Bearer AbC123...` (el suyo será distinto).
+   - **Pestaña "Cuerpo del Contenido" → Texto:** copie el contenido del archivo `tools/macrodroid/payload-template.json`:
 
      ```json
      {
        "schemaVersion": 1,
-       "eventId": "md-[system_time]-[v=vivanet_seq]",
+       "eventId": "md-{system_time}",
        "source": "ANDROID_NEQUI",
        "app": "Nequi",
-       "title": "[notification_title]",
-       "text": "[notification_text]",
-       "capturedAt": "[system_time]",
+       "title": "{not_title}",
+       "text": "{notification}",
+       "capturedAt": "{system_time}",
        "device": "Celular caja"
      }
      ```
 
-     - Lo que está entre corchetes `[...]` son **"textos mágicos"** de MacroDroid: se reemplazan solos por el
-       título, el texto y la hora de la notificación. Si su versión de MacroDroid usa otro nombre, bórrelo y
-       elíjalo con el botón **"..." / Texto mágico** (opciones *Título de la notificación*, *Texto de la
-       notificación*, *Hora del sistema* y la variable *vivanet_seq*).
+     - Lo que está entre llaves `{...}` son **"textos mágicos"** de MacroDroid: se reemplazan solos por el
+       título (`{not_title}`), el texto (`{notification}`) y la hora (`{system_time}`) de la notificación. Lo más
+       seguro es escribir la plantilla con palabras de relleno (`TITULO`, `TEXTO`, `HORA`), borrar cada palabra y
+       elegir el texto mágico con el botón azul **"…"**: *Título de notificación*, *Texto de notificación* y la
+       hora del sistema en número (no la hora con formato tipo `14:43`, que Vivanet Pay rechaza).
      - Puede cambiar `"Celular caja"` por el nombre que quiera (sin comillas dentro).
    - **Tiempo de espera:** 10–30 segundos. Si su versión permite **reintentar** en caso de fallo, actívelo: es
-     seguro, porque el reintento envía el mismo `eventId` y Vivanet Pay no lo duplica.
-7. Guarde la macro y verifique que esté **activada**.
+     seguro, porque el reintento envía el mismo `eventId` y el mismo texto, y Vivanet Pay no lo duplica.
+6. Toque **✔** para guardar la acción, guarde la macro y verifique que esté **activada**.
 
 ### Si las notificaciones traen comillas (`"`) o varias líneas: use el formato de formulario
 
@@ -129,12 +129,12 @@ formulario `application/x-www-form-urlencoded`, donde cada valor viaja codificad
   | Clave | Valor |
   |---|---|
   | `schemaVersion` | `1` |
-  | `eventId` | `md-[system_time]-[v=vivanet_seq]` |
+  | `eventId` | `md-{system_time}` |
   | `source` | `ANDROID_NEQUI` |
   | `app` | `Nequi` |
-  | `title` | `[notification_title]` |
-  | `text` | `[notification_text]` |
-  | `capturedAt` | `[system_time]` |
+  | `title` | `{not_title}` |
+  | `text` | `{notification}` |
+  | `capturedAt` | `{system_time}` |
   | `device` | `Celular caja` |
 
   Si solo puede escribir el cuerpo como texto, use una sola línea (plantilla en
@@ -153,8 +153,17 @@ formulario `application/x-www-form-urlencoded`, donde cada valor viaja codificad
    `tools/macrodroid/payload-prueba.json` (tiene `"test": true`) y dispárela manualmente (*Probar acciones*).
 2. Resultado esperado: código **200** y `test_ok`. En Vivanet Pay, *Conectores → Android* aumenta el contador de
    pruebas. **No se registra ningún pago.**
-3. Cuando reciba una transferencia real pequeña por Nequi, verifique que aparezca en el tablero como
-   "por verificar".
+3. Cuando reciba una transferencia real pequeña por Nequi, verifique que aparezca en el tablero e historial como
+   **Confirmado y anunciado**, con el monto y el remitente, y que en *Conectores → Android* suba **Recibidos**.
+4. Si dispara la macro real a mano (*Probar acción*) sin una notificación de verdad, llega vacía y queda como
+   "Sin importe / Pendiente de revisión". Es normal: descártela en *Pendientes* con el motivo "prueba".
+
+### Si además tiene Gmail conectado
+
+Nequi suele avisar el mismo pago por notificación **y** por correo. Vivanet Pay lo cuenta **una sola vez**: el
+primero que llega queda confirmado y el segundo queda registrado como *corroboración* (Duplicado, con enlace al
+primero), sin pasar por Pendientes. Solo va a revisión si el correo no supera sus propias comprobaciones
+(remitente y firma DKIM de Nequi) o si no hay un pago confirmado con el que emparejarlo.
 
 ### Si algo falla (código que muestra MacroDroid)
 
@@ -167,7 +176,7 @@ formulario `application/x-www-form-urlencoded`, donde cada valor viaja codificad
 | 415 | Falta el tipo `application/json`. | Configure el Content-Type. |
 | 429 | Demasiados envíos seguidos. | Espere un minuto. Revise que la macro no se dispare en bucle. |
 | 503 | Vivanet Pay está en **pausa** u ocupado. | Reanude la captura en Vivanet Pay. |
-| 200 `duplicate` | Ese aviso ya se había recibido. | Normal en reintentos; no se cuenta dos veces. |
+| 200 `duplicate` | Ese aviso ya se había recibido (mismo `eventId` y mismo texto). | Normal en reintentos; no se cuenta dos veces. |
 
 ---
 

@@ -156,7 +156,7 @@ class AndroidWebhookConnectorTest {
         RawEvent e = ingested.get(0);
         assertThat(e.source()).isEqualTo(EventSource.ANDROID_NEQUI);
         assertThat(e.connectorId()).isEqualTo("android-principal");
-        assertThat(e.externalEventId()).isEqualTo("md-1001");
+        assertThat(e.externalEventId()).startsWith("md-1001#").hasSize("md-1001#".length() + 16);
         assertThat(e.sourceTimestamp().getEpochSecond()).isEqualTo(1795359600L);
         assertThat(e.receivedAt()).isEqualTo(TestApp.T0);
         assertThat(e.rawText()).isEqualTo("Nequi\nAna te envió $15.000");
@@ -168,6 +168,18 @@ class AndroidWebhookConnectorTest {
         assertThat(connector.state().status()).isEqualTo(ConnectorStatus.CONECTADO);
         assertThat(connector.state().lastSuccessAt()).isNotNull();
         assertThat(connector.stats().accepted()).isEqualTo(1);
+    }
+
+    @Test
+    void mismoEventIdConTextoDistintoSonDosPagosYConMismoTextoEsReintento() throws Exception {
+        start(Map.of());
+        // MacroDroid con md-{system_time} en segundos: dos pagos en el mismo segundo comparten eventId.
+        assertThat(postHmac(payload("md-1795359600", "Ana te envió $15.000")).statusCode()).isEqualTo(202);
+        assertThat(postHmac(payload("md-1795359600", "Luis te envió $8.000")).statusCode()).isEqualTo(202);
+        HttpResponse<String> retry = postHmac(payload("md-1795359600", "Luis te envió $8.000"));
+        assertThat(retry.statusCode()).isEqualTo(200);
+        assertThat(retry.body()).contains("\"duplicate\"");
+        assertThat(transactions()).isEqualTo(2);
     }
 
     // ------------------------------------------------------------------ CP-008
@@ -542,7 +554,7 @@ class AndroidWebhookConnectorTest {
         assertThat(r.statusCode()).isEqualTo(202);
         assertThat(ingested).singleElement().satisfies(e -> {
             assertThat(e.rawText()).isEqualTo("Nequi\n" + text);
-            assertThat(e.externalEventId()).isEqualTo("md-form-1");
+            assertThat(e.externalEventId()).startsWith("md-form-1#");
         });
         // mismo eventId => duplicado, igual que con JSON
         assertThat(postFormToken(form("md-form-1", "Nequi", text), new String(secret(), StandardCharsets.UTF_8))

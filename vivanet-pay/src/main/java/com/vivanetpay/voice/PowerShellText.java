@@ -28,6 +28,37 @@ public final class PowerShellText {
         return "SPEAK|" + v + "|" + r + "|" + b64(voiceName) + "|" + b64(text);
     }
 
+    /** Línea de comando VOICES (lista de voces instaladas). */
+    public static String voicesCommand() {
+        return "VOICES";
+    }
+
+    /**
+     * Interpreta la respuesta {@code VOICES:<b64 nombre>~<cultura>~<género>,...}. Los nombres viajan en Base64 para
+     * que ningún separador los rompa; las entradas mal formadas se ignoran.
+     */
+    public static java.util.List<VoiceOption> parseVoices(String reply) {
+        if (reply == null || !reply.startsWith("VOICES:")) {
+            throw new IllegalArgumentException("Respuesta inesperada del motor de voz");
+        }
+        java.util.List<VoiceOption> out = new java.util.ArrayList<>();
+        for (String entry : reply.substring("VOICES:".length()).split(",")) {
+            String[] f = entry.split("~", -1);
+            if (f.length != 3 || f[0].isEmpty()) {
+                continue;
+            }
+            try {
+                String name = fromB64(f[0]).strip();
+                if (!name.isEmpty() && name.length() <= 200 && name.chars().noneMatch(Character::isISOControl)) {
+                    out.add(new VoiceOption(name, f[1].replaceAll("[^A-Za-z-]", ""), f[2].replaceAll("[^A-Za-z]", "")));
+                }
+            } catch (IllegalArgumentException ignored) {
+                // entrada corrupta: se omite
+            }
+        }
+        return out;
+    }
+
     /** Línea de comando STOP (cancela lo que se esté reproduciendo). */
     public static String stopCommand() {
         return "STOP";
@@ -69,6 +100,12 @@ public final class PowerShellText {
                       if ($pick) { $synth.SelectVoice($pick.Name) }
                       $synth.Speak($text)
                       [Console]::Out.WriteLine('OK')
+                    } elseif ($p[0] -eq 'VOICES') {
+                      $list = $synth.GetInstalledVoices() | Where-Object { $_.Enabled } | ForEach-Object {
+                        $vi = $_.VoiceInfo
+                        [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes($vi.Name)) + '~' + $vi.Culture.Name + '~' + $vi.Gender
+                      }
+                      [Console]::Out.WriteLine('VOICES:' + (@($list) -join ','))
                     } elseif ($p[0] -eq 'STOP') {
                       $synth.SpeakAsyncCancelAll()
                       [Console]::Out.WriteLine('OK')

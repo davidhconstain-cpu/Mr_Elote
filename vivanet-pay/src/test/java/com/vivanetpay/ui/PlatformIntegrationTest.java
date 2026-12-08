@@ -118,6 +118,16 @@ class PlatformIntegrationTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void windowsSpeechEngineListsVoices() throws Exception {
+        try (WindowsSpeechEngine e = new WindowsSpeechEngine()) {
+            var voices = e.voices(); // no requiere tarjeta de sonido
+            assertThat(voices).allSatisfy(v -> assertThat(v.name()).isNotBlank());
+            System.out.println("Voces instaladas: " + voices);
+        }
+    }
+
+    @Test
     void diagnosticsPackageRedactsLogs(@TempDir Path dir) throws Exception {
         Path logs = dir.resolve("logs");
         Files.createDirectories(logs);

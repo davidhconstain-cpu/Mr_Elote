@@ -10,6 +10,10 @@ public final class UiPreferences {
     public static final String VOICE_ENABLED = "voice.enabled";
     public static final String VOICE_VOLUME = "voice.volume";
     public static final String VOICE_RATE = "voice.rate";
+    /** Decir el nombre de quien paga (DP-09, decidido por el propietario el 08/12/2026: sí por defecto). */
+    /** Nombre exacto de la voz elegida; vacío = automática (español de Colombia si hay). */
+    public static final String VOICE_NAME = "voice.name";
+    public static final String VOICE_SENDER = "voice.includeSender";
 
     private final SettingsRepository repo;
 

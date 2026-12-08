@@ -92,6 +92,17 @@ public final class WindowsSpeechEngine implements SpeechEngine, AutoCloseable {
         throw last;
     }
 
+    @Override
+    public synchronized List<VoiceOption> voices() throws SpeechException {
+        ensureProcess();
+        String reply = roundTrip(PowerShellText.voicesCommand(), startTimeoutSeconds);
+        try {
+            return PowerShellText.parseVoices(reply);
+        } catch (IllegalArgumentException e) {
+            throw new SpeechException("No se pudo leer la lista de voces: " + reply);
+        }
+    }
+
     /** Cancela la reproducción en curso (si hay proceso). */
     public synchronized void stopSpeaking() {
         if (process != null && process.isAlive()) {

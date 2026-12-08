@@ -19,6 +19,15 @@ public interface SpeechEngine {
      */
     void speak(String text, VoiceSettings settings) throws SpeechException;
 
+    /**
+     * Voces instaladas que el usuario puede elegir. Puede tardar (llamar fuera del hilo de UI).
+     *
+     * @return lista posiblemente vacía (motor sin voces seleccionables)
+     */
+    default java.util.List<VoiceOption> voices() throws SpeechException {
+        return java.util.List.of();
+    }
+
     /** Excepción de reproducción. */
     final class SpeechException extends Exception {
         public SpeechException(String message) {

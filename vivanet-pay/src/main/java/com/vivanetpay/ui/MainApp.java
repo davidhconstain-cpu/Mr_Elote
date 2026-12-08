@@ -145,7 +145,12 @@ public class MainApp extends Application implements UiContext.Shell {
                 ctx.prefs.getBoolean(UiPreferences.VOICE_ENABLED, cur.enabled()),
                 clamp(ctx.prefs.getInt(UiPreferences.VOICE_VOLUME, cur.volume()), 0, 100),
                 clamp(ctx.prefs.getInt(UiPreferences.VOICE_RATE, cur.rate()), -10, 10),
-                cur.voiceName(), cur.includeSender()));
+                blankToNull(ctx.prefs.getString(UiPreferences.VOICE_NAME, cur.voiceName())),
+                ctx.prefs.getBoolean(UiPreferences.VOICE_SENDER, true)));
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     private static int clamp(int v, int lo, int hi) {

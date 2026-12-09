@@ -42,6 +42,9 @@ public class MainApp extends Application implements UiContext.Shell {
     private boolean minimizeToTray = true;
     private boolean trayHintShown;
     private final List<AppEventBus.Subscription> subscriptions = new ArrayList<>();
+    /** Revisa cada 30 s si cambió la IP del computador en la Wi‑Fi (aviso para actualizar MacroDroid). */
+    private java.util.concurrent.ScheduledExecutorService ipWatch;
+    static final String BANNER_IP = "red:ip";
     private final AtomicBoolean refreshQueued = new AtomicBoolean();
     private final AtomicBoolean exiting = new AtomicBoolean();
 
@@ -120,6 +123,7 @@ public class MainApp extends Application implements UiContext.Shell {
             }
         });
         trayInstalled = tray.install();
+        startIpWatch();
         if (minimized && !trayInstalled) {
             stage.show(); // sin bandeja no se puede ocultar del todo
         }
@@ -147,6 +151,54 @@ public class MainApp extends Application implements UiContext.Shell {
                 clamp(ctx.prefs.getInt(UiPreferences.VOICE_RATE, cur.rate()), -10, 10),
                 blankToNull(ctx.prefs.getString(UiPreferences.VOICE_NAME, cur.voiceName())),
                 ctx.prefs.getBoolean(UiPreferences.VOICE_SENDER, true)));
+    }
+
+    private void startIpWatch() {
+        com.vivanetpay.app.LanIpWatcher watcher = new com.vivanetpay.app.LanIpWatcher(
+                () -> com.vivanetpay.app.LanReceiverSetup.configuredLanIp(
+                        ctx.app.config().connectorSettings(com.vivanetpay.domain.ConnectorType.ANDROID_WEBHOOK)),
+                com.vivanetpay.integration.android.LanAddresses::detect,
+                ev -> Platform.runLater(() -> onIpEvent(ev)));
+        ipWatch = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "vivanet-ip-watch");
+            t.setDaemon(true);
+            return t;
+        });
+        ipWatch.scheduleWithFixedDelay(watcher::check, 5, 30, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    /** Siempre en el hilo de JavaFX. */
+    private void onIpEvent(com.vivanetpay.app.LanIpWatcher.Event ev) {
+        if (exiting.get()) {
+            return;
+        }
+        switch (ev) {
+            case com.vivanetpay.app.LanIpWatcher.Event.Changed c -> {
+                int port = ctx.app.config().getInt("connector.android.port",
+                        com.vivanetpay.integration.android.AndroidWebhookConfig.DEFAULT_PORT);
+                boolean tls = ctx.app.connectorRegistry().all().stream().anyMatch(x ->
+                        x instanceof com.vivanetpay.integration.android.AndroidWebhookConnector a && a.tlsEnabled());
+                String url = com.vivanetpay.app.LanReceiverSetup.webhookUrl(c.newIp(), port, tls);
+                Log.L.warn("La IP del computador cambió de {} a {}", c.oldIp(), c.newIp());
+                notifyUser(BANNER_IP, "Cambió la IP del computador",
+                        "era " + c.oldIp() + " y ahora es " + c.newIp() + ". El celular no puede enviar avisos hasta "
+                                + "que la actualices: Conectores → Android → «Usar esta red», y en MacroDroid cambia la "
+                                + "URL a " + url + " (los pagos siguen entrando por Gmail).", true);
+            }
+            case com.vivanetpay.app.LanIpWatcher.Event.NoNetwork n -> notifyUser(BANNER_IP,
+                    "El computador no está en la Wi‑Fi",
+                    "el celular no puede enviar avisos (antes en " + n.oldIp() + "). Reconecta la Wi‑Fi; los pagos "
+                            + "siguen entrando por Gmail.", true);
+            case com.vivanetpay.app.LanIpWatcher.Event.Restored r -> {
+                if (window != null) {
+                    window.clearBanner(BANNER_IP);
+                }
+                if (trayInstalled) {
+                    tray.notify("Recepción del celular restablecida", "Escuchando en " + r.ip() + ".", false);
+                }
+            }
+        }
+        scheduleRefresh();
     }
 
     private static String blankToNull(String s) {
@@ -301,6 +353,9 @@ public class MainApp extends Application implements UiContext.Shell {
             return;
         }
         subscriptions.forEach(AppEventBus.Subscription::close);
+        if (ipWatch != null) {
+            ipWatch.shutdownNow();
+        }
         if (tray != null) {
             tray.remove();
         }

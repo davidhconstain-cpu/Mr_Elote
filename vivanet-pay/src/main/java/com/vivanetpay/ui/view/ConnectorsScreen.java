@@ -287,7 +287,14 @@ public final class ConnectorsScreen implements Screen {
         int port = ctx.app.config().getInt("connector.android.port",
                 com.vivanetpay.integration.android.AndroidWebhookConfig.DEFAULT_PORT);
         String configured = snap.configuredLanIp();
-        if (configured != null) {
+        boolean stale = com.vivanetpay.app.LanIpWatcher.evaluate(configured, snap.lan()) != null;
+        if (stale && !snap.lan().isEmpty()) {
+            Label warn = Ui.text("⚠ La IP del computador cambió: Vivanet Pay escuchaba en " + configured + ", pero ahora el "
+                    + "computador tiene " + snap.lan().getFirst().ip() + ". Elige la red nueva, pulsa «Usar esta red» y "
+                    + "pega la dirección nueva en MacroDroid.");
+            sec.getChildren().add(warn);
+        }
+        if (configured != null && !stale) {
             String url = LanReceiverSetup.webhookUrl(configured, port, android.tlsEnabled());
             sec.getChildren().add(Ui.text("Recibiendo en la Wi‑Fi. Dirección para MacroDroid:"));
             sec.getChildren().add(urlRow(url));

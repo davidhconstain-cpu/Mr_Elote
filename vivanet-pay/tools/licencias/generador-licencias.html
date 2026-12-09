@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de licencias Vivanet Pay</title>
+<style>
+  :root { --bg:#f6f7f9; --fg:#1b1f24; --muted:#5b6470; --card:#fff; --line:#d5dae1; --accent:#0a7c5a; --warn:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171b; --fg:#e7eaee; --muted:#9aa4b0; --card:#1d2127; --line:#333a43; --accent:#3cc69a; --warn:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:14px; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  label { display:block; font-weight:600; margin:10px 0 4px; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; }
+  textarea { font-family: Consolas, monospace; font-size:13px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:560px) { .row { grid-template-columns:1fr; } }
+  button { margin-top:12px; padding:9px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font-weight:600; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--accent); border:1px solid var(--accent); }
+  .muted { color:var(--muted); font-size:13px; }
+  .err { color:var(--warn); font-weight:600; }
+  .ok { color:var(--accent); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:6px 4px; border-bottom:1px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Generador de licencias Vivanet Pay</h1>
+  <p class="lead">Solo para el proveedor. Funciona sin Internet: la clave privada se usa en este navegador y no se envía a ningún lado ni se guarda.</p>
+
+  <section>
+    <h2>1. Clave privada</h2>
+    <label for="keyfile">Archivo <code>vivanet-licencias-CLAVE-PRIVADA.txt</code></label>
+    <input id="keyfile" type="file" accept=".txt">
+    <div id="keystatus" class="muted">Sin cargar.</div>
+  </section>
+
+  <section>
+    <h2>2. Datos del cliente</h2>
+    <label for="cli">Nombre del negocio</label>
+    <input id="cli" placeholder="Tienda Doña Ana" maxlength="60">
+    <label for="eq">Código de equipo (lo ve el cliente en Vivanet Pay → Licencia)</label>
+    <input id="eq" placeholder="ABCDE-FGHJK" maxlength="20" style="text-transform:uppercase">
+    <label><input id="anyeq" type="checkbox" style="width:auto"> Servir en cualquier equipo (no recomendado)</label>
+    <div class="row">
+      <div>
+        <label for="plan">Plan</label>
+        <select id="plan">
+          <option value="MENSUAL|1">Mensual (1 mes)</option>
+          <option value="ANUAL|12">Anual (12 meses)</option>
+          <option value="BASICO|1">Básico (1 mes)</option>
+          <option value="PRUEBA|1">Prueba extendida (1 mes)</option>
+        </select>
+      </div>
+      <div>
+        <label for="start">Vigente desde</label>
+        <input id="start" type="date">
+      </div>
+    </div>
+    <div id="until" class="muted"></div>
+    <button id="gen">Generar código</button>
+    <div id="msg"></div>
+  </section>
+
+  <section id="out" hidden>
+    <h2>3. Código para el cliente</h2>
+    <textarea id="code" rows="4" readonly></textarea>
+    <button id="copycode">Copiar código</button>
+    <label for="wa">Mensaje listo para WhatsApp</label>
+    <textarea id="wa" rows="7" readonly></textarea>
+    <button id="copywa" class="secondary">Copiar mensaje</button>
+  </section>
+
+  <section>
+    <h2>Códigos emitidos en este computador</h2>
+    <div class="muted">Se guardan solo en este navegador. Descárgalos de vez en cuando como respaldo.</div>
+    <table><thead><tr><th>Fecha</th><th>Licencia</th><th>Negocio</th><th>Equipo</th><th>Plan</th><th>Vence</th></tr></thead><tbody id="log"></tbody></table>
+    <button id="csv" class="secondary">Descargar CSV</button>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let privateKey = null;
+  const enc = new TextEncoder();
+  const b64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dmy = s => s.split('-').reverse().join('/');
+  const today = new Date();
+  $('start').value = iso(today);
+
+  function untilDate() {
+    const [, months] = $('plan').value.split('|');
+    const [y, m, d] = $('start').value.split('-').map(Number);
+    if (!y) return null;
+    const end = new Date(y, m - 1 + Number(months), d);
+    if (end.getDate() !== d) end.setDate(0); // 31 ene + 1 mes = 28/29 feb
+    end.setDate(end.getDate() - 1);
+    return iso(end);
+  }
+  function showUntil() { const u = untilDate(); $('until').textContent = u ? 'Vence: ' + dmy(u) + ' (último día incluido).' : ''; }
+  $('plan').onchange = showUntil; $('start').onchange = showUntil; showUntil();
+  $('anyeq').onchange = () => { $('eq').disabled = $('anyeq').checked; };
+
+  $('keyfile').onchange = async () => {
+    const f = $('keyfile').files[0];
+    privateKey = null;
+    if (!f) return;
+    try {
+      const text = (await f.text()).trim();
+      const der = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+      privateKey = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
+      $('keystatus').innerHTML = '<span class="ok">Clave cargada.</span>';
+    } catch (e) {
+      $('keystatus').innerHTML = '<span class="err">No se pudo leer la clave (' + e.message + '). Usa Chrome o Edge actualizados y el archivo correcto.</span>';
+    }
+  };
+
+  function readLog() { try { return JSON.parse(localStorage.getItem('vivanet-licencias') || '[]'); } catch { return []; } }
+  function writeLog(l) { try { localStorage.setItem('vivanet-licencias', JSON.stringify(l)); } catch {} }
+  function renderLog() {
+    const tb = $('log'); tb.innerHTML = '';
+    for (const r of readLog().slice().reverse()) {
+      const tr = document.createElement('tr');
+      for (const v of [r.fecha, r.id, r.cli, r.eq, r.plan, dmy(r.exp)]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+      tb.appendChild(tr);
+    }
+  }
+  renderLog();
+
+  $('gen').onclick = async () => {
+    const msg = $('msg'); msg.textContent = '';
+    if (!privateKey) { msg.innerHTML = '<span class="err">Primero carga la clave privada.</span>'; return; }
+    const cli = $('cli').value.replace(/[\r\n=]/g, ' ').trim();
+    const eq = $('anyeq').checked ? '*' : $('eq').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!cli) { msg.innerHTML = '<span class="err">Escribe el nombre del negocio.</span>'; return; }
+    if (eq !== '*' && eq.length !== 10) { msg.innerHTML = '<span class="err">El código de equipo tiene 10 letras/números (ej. ABCDE-FGHJK).</span>'; return; }
+    const eqFmt = eq === '*' ? '*' : eq.slice(0, 5) + '-' + eq.slice(5);
+    const [plan] = $('plan').value.split('|');
+    const exp = untilDate();
+    const now = new Date();
+    const id = 'L-' + iso(now).replace(/-/g, '') + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+    const payload = 'id=' + id + '\ncli=' + cli + '\nplan=' + plan + '\neq=' + eqFmt + '\nexp=' + exp + '\n';
+    const bytes = enc.encode(payload);
+    const sig = await crypto.subtle.sign({ name: 'Ed25519' }, privateKey, bytes);
+    const code = 'VP1.' + b64url(bytes) + '.' + b64url(sig);
+    $('code').value = code;
+    $('wa').value = 'Hola, ' + cli + '. Este es tu código de activación de Vivanet Pay (plan ' + $('plan').selectedOptions[0].text
+      + ', vigente hasta el ' + dmy(exp) + '):\n\n' + code
+      + '\n\nAbre Vivanet Pay → Licencia, pega el código completo y pulsa «Activar».';
+    $('out').hidden = false;
+    const log = readLog(); log.push({ fecha: iso(now), id, cli, eq: eqFmt, plan, exp }); writeLog(log); renderLog();
+    msg.innerHTML = '<span class="ok">Código generado (' + id + ').</span>';
+  };
+
+  const copy = id => navigator.clipboard.writeText($(id).value).then(() => { $('msg').innerHTML = '<span class="ok">Copiado.</span>'; });
+  $('copycode').onclick = () => copy('code');
+  $('copywa').onclick = () => copy('wa');
+  $('csv').onclick = () => {
+    const rows = [['fecha', 'licencia', 'negocio', 'equipo', 'plan', 'vence']].concat(readLog().map(r => [r.fecha, r.id, r.cli, r.eq, r.plan, r.exp]));
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+    a.download = 'licencias-emitidas.csv'; a.click();
+  };
+})();
+</script>
+</body>
+</html>

@@ -124,21 +124,26 @@ Fuentes del valor provisional: `docs/ARQUITECTURA.md` (tabla de decisiones provi
 
 ---
 
-## DP-07. Licenciamiento
+## DP-07. Licenciamiento — DECIDIDA (09/12/2026)
 
 **Pregunta IDD:** definir precio, duración posterior a la prueba, renovación, modo sin conexión, activación y política de reinstalación.
 
-**Valor provisional**
+**Decisión del propietario:** prueba gratuita de **1 mes**; después, licencia de pago (mensual o anual) activada con un código.
 
-- Prueba local de 14 días (`licensing/LicenseService.java`, `TRIAL_DURATION`), iniciada en la primera ejecución. Sin validación en línea.
-- Tolerancia de reloj de 10 minutos (`CLOCK_TOLERANCE`). Si el reloj retrocede más, la licencia queda en `SOSPECHOSO` de forma persistente.
-- `license.enforce=false` (`app/AppConfig.java`): la licencia solo informa. Con `true`, la captura no arranca si la prueba venció o está sospechosa.
-- Al vencer, la aplicación muestra un aviso y el diagnóstico indica "Contacta al proveedor para activar la licencia" (no hay pantalla de activación).
+**Implementación**
 
-**Al decidir**
+- Prueba de 30 días (`licensing/LicenseService.java`, `TRIAL_DURATION`) desde la primera ejecución. Las instalaciones con la prueba anterior de 14 días pasan a 30 días desde su inicio.
+- Código de equipo aleatorio por instalación (`install_identity`, formato `XXXXX-XXXXX`), visible en la pantalla **Licencia**.
+- Código de activación sin conexión `VP1.<datos>.<firma>` firmado con Ed25519 (`licensing/LicenseCode.java`): licencia, negocio, plan, código de equipo (o `*`) y último día de vigencia (hora de Colombia). La app solo trae la clave pública; los códigos guardados (`license_activation`) se verifican de nuevo en cada chequeo, así que editar la base no extiende la licencia.
+- 3 días de gracia tras vencer (`GRACE`); recordatorio los últimos 5 días (`LicenseInfo.WARN_DAYS`).
+- Reloj retrocedido más de 10 min ⇒ `SOSPECHOSO`; los vencimientos se miden con el máximo instante observado. Un código válido lo resuelve.
+- `license.enforce=true` por defecto: sin licencia vigente no se arrancan los conectores, y si vence con la app abierta (chequeo cada hora) se pausan. El historial y las exportaciones siguen disponibles. Al activar, los conectores arrancan sin reiniciar.
+- Reinstalación: si se borra la carpeta de datos, cambia el código de equipo y hace falta un código nuevo.
+- Emisión: `tools/licencias/generador-licencias.html` (ver `docs/LICENCIAS.md`). La clave privada nunca va al repositorio (`.gitignore`).
 
-- Precio, duración y renovación: decisión comercial; no cambia el código hasta que haya un mecanismo de activación.
-- Activación, reinstalación y validación en línea: código nuevo. Cambiar `license.enforce` a `true` solo tiene sentido cuando exista activación.
+**Pendiente comercial**
+
+- Precio sugerido: COP 39.900/mes o 399.000/año (Básico 24.900/mes; caja adicional +15.000/mes). El precio no está en el código: el plan va en el código de activación.
 
 ---
 

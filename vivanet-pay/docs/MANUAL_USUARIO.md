@@ -122,7 +122,23 @@ La pantalla también indica el motor de voz que usa el equipo.
 - **Al cerrar la ventana, seguir funcionando en la bandeja del sistema**: si está marcada, la X de la ventana solo oculta la aplicación y sigue detectando pagos (ver sección 7).
 - **Zona horaria** (America/Bogota) y **Moneda** (COP): solo lectura. Vivanet Pay siempre trabaja en pesos colombianos y hora de Colombia.
 
-### 4.7 Diagnóstico
+### 4.7 Licencia
+
+Vivanet Pay trae **un mes de prueba gratuita** que empieza la primera vez que se abre. Después necesita una licencia (mensual o anual).
+
+- **Estado**: prueba gratuita, licencia activa (con plan, negocio y fecha de vencimiento), prueba vencida o licencia vencida.
+- **Código de este equipo** (por ejemplo `YHENQ-TKJ8Q`) y el botón **Copiar código de equipo**: envíeselo al proveedor al pagar.
+- **Activar o renovar**: pegue el código que le envía el proveedor (empieza por `VP1.`) y pulse **Activar**. Si lo copia de WhatsApp con saltos de línea no importa. Para renovar se hace lo mismo con el código nuevo; no se pierde nada.
+
+Avisos:
+
+- Los últimos 5 días de la prueba o de la licencia aparece un aviso amarillo y un recordatorio diario en la bandeja.
+- Cuando vence la licencia pagada quedan **3 días de gracia** para renovar.
+- Sin licencia vigente **se detiene la captura de pagos nuevos** (Gmail y celular). El historial, los pendientes, los reportes y las exportaciones siguen disponibles. Al activar el código la captura arranca sola, sin reiniciar.
+- Si la fecha de Windows se atrasa a propósito o por error, el estado pasa a «Fecha del equipo inconsistente». Corrija la fecha y hora de Windows y vuelva a pegar su código de activación.
+- Cada código sirve solo para el equipo cuyo código se envió. Si cambia de computador, pida un código nuevo con el código del equipo nuevo.
+
+### 4.8 Diagnóstico
 
 Pantalla para revisar el estado técnico y para copias de seguridad:
 

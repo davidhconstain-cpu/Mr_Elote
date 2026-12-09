@@ -70,34 +70,61 @@ public final class Bootstrap {
         log.info("Licencia: {}", license.status());
         boolean captureAllowed = !config.licenseEnforce() || license.status().allowsCapture();
 
-        Map<ConnectorType, ConnectorProvider> providers = new EnumMap<>(ConnectorType.class);
-        for (ConnectorProvider p : ServiceLoader.load(ConnectorProvider.class)) {
-            providers.putIfAbsent(p.type(), p);
-        }
         List<ConnectorType> missing = new java.util.ArrayList<>();
         List<String> started = new java.util.ArrayList<>();
         if (!captureAllowed) {
             log.warn("Captura deshabilitada por estado de licencia {} (license.enforce=true)", license.status());
         } else if (problems.isEmpty()) {
-            for (ConnectorType type : config.enabledConnectors()) {
-                ConnectorProvider provider = providers.get(type);
-                if (provider == null) {
-                    log.warn("Conector {} habilitado pero sin implementación disponible", type);
-                    missing.add(type);
-                    continue;
-                }
-                try {
-                    Connector connector = create(ctx, provider, type);
-                    ctx.connectorRepository().saveState(connector.state());
-                    ctx.connectorRegistry().register(connector);
-                    started.add(connector.id());
-                } catch (RuntimeException e) {
-                    log.error("No se pudo crear el conector {}", type, e);
-                }
-            }
-            ctx.connectorRegistry().startAll();
+            startConnectors(ctx, started, missing);
         }
         return new Result(ctx, problems, license, List.copyOf(started), List.copyOf(missing));
+    }
+
+    /**
+     * Crea, registra y arranca los conectores habilitados que aún no estén registrados (p. ej. tras activar la
+     * licencia con la aplicación abierta). Devuelve los ids arrancados.
+     */
+    public static List<String> startConnectors(AppContext ctx) {
+        List<String> started = new java.util.ArrayList<>();
+        startConnectors(ctx, started, new java.util.ArrayList<>());
+        return List.copyOf(started);
+    }
+
+    private static void startConnectors(AppContext ctx, List<String> started, List<ConnectorType> missing) {
+        Map<ConnectorType, ConnectorProvider> providers = new EnumMap<>(ConnectorType.class);
+        for (ConnectorProvider p : ServiceLoader.load(ConnectorProvider.class)) {
+            providers.putIfAbsent(p.type(), p);
+        }
+        java.util.Set<ConnectorType> registered = java.util.EnumSet.noneOf(ConnectorType.class);
+        ctx.connectorRegistry().all().forEach(c -> registered.add(c.type()));
+        List<Connector> fresh = new java.util.ArrayList<>();
+        for (ConnectorType type : ctx.config().enabledConnectors()) {
+            if (registered.contains(type)) {
+                continue;
+            }
+            ConnectorProvider provider = providers.get(type);
+            if (provider == null) {
+                log.warn("Conector {} habilitado pero sin implementación disponible", type);
+                missing.add(type);
+                continue;
+            }
+            try {
+                Connector connector = create(ctx, provider, type);
+                ctx.connectorRepository().saveState(connector.state());
+                ctx.connectorRegistry().register(connector);
+                fresh.add(connector);
+                started.add(connector.id());
+            } catch (RuntimeException e) {
+                log.error("No se pudo crear el conector {}", type, e);
+            }
+        }
+        for (Connector c : fresh) {
+            try {
+                c.start();
+            } catch (RuntimeException e) {
+                log.error("No se pudo iniciar el conector {}", c.id(), e);
+            }
+        }
     }
 
     private static Connector create(AppContext ctx, ConnectorProvider provider, ConnectorType type) {

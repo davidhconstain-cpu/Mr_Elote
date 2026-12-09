@@ -3,6 +3,7 @@ package com.vivanetpay.ui;
 import com.vivanetpay.ui.view.ConnectorsScreen;
 import com.vivanetpay.ui.view.DashboardScreen;
 import com.vivanetpay.ui.view.DiagnosticsScreen;
+import com.vivanetpay.ui.view.LicenseScreen;
 import com.vivanetpay.ui.view.HistoryScreen;
 import com.vivanetpay.ui.view.PendingScreen;
 import com.vivanetpay.ui.view.Screen;
@@ -41,7 +42,7 @@ public final class MainWindow {
 
     public MainWindow(UiContext ctx) {
         for (Screen s : new Screen[]{new DashboardScreen(ctx), new HistoryScreen(ctx), new PendingScreen(ctx),
-                new ConnectorsScreen(ctx), new VoiceScreen(ctx), new SettingsScreen(ctx), new DiagnosticsScreen(ctx)}) {
+                new ConnectorsScreen(ctx), new VoiceScreen(ctx), new SettingsScreen(ctx), new LicenseScreen(ctx), new DiagnosticsScreen(ctx)}) {
             screens.put(s.id(), s);
         }
         VBox nav = new VBox(2);

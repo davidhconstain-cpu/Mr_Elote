@@ -33,7 +33,7 @@ public class ScreenshotTool extends Application {
         }
     }
 
-    private static final List<String> IDS = List.of("dashboard", "history", "pending", "connectors", "voice", "settings", "diagnostics");
+    private static final List<String> IDS = List.of("dashboard", "history", "pending", "connectors", "voice", "settings", "license", "diagnostics");
 
     @Override
     public void start(Stage stage) throws Exception {

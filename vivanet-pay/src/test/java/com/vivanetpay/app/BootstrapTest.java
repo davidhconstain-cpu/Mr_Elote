@@ -25,6 +25,28 @@ class BootstrapTest {
     Path dir;
 
     @Test
+    void sinLicenciaVigenteNoArrancaLaCapturaYSeArrancaAlActivar() {
+        AppConfig config = AppConfig.of(dir, Map.of("connectors.enabled", "android"));
+        MutableClock clock = new MutableClock(Instant.parse("2026-11-22T15:00:00Z"));
+        Bootstrap.start(AppContext.builder(config).clock(clock).speechEngine(new LoggingSpeechEngine())
+                .parser(new FakeNequiParser())).context().close();
+        clock.advance(Duration.ofDays(31));
+        Bootstrap.Result r = Bootstrap.start(AppContext.builder(config).clock(clock)
+                .speechEngine(new LoggingSpeechEngine()).parser(new FakeNequiParser()));
+        AppContext ctx = r.context();
+        try {
+            assertThat(r.license().status()).isEqualTo(LicenseStatus.PRUEBA_VENCIDA);
+            assertThat(r.startedConnectors()).isEmpty();
+            assertThat(ctx.connectorRegistry().all()).isEmpty();
+            // Al activar con la app abierta se arrancan sin reiniciar, una sola vez.
+            assertThat(Bootstrap.startConnectors(ctx)).containsExactly("android-principal");
+            assertThat(Bootstrap.startConnectors(ctx)).isEmpty();
+        } finally {
+            ctx.close();
+        }
+    }
+
+    @Test
     void arrancaRegistraConectoresYAvanzaCursorTrasPersistir() throws Exception {
         AppConfig config = AppConfig.of(dir, Map.of("connectors.enabled", "android,gmail"));
         LoggingSpeechEngine speech = new LoggingSpeechEngine();
@@ -103,6 +125,6 @@ class BootstrapTest {
         // DP-08: CSV con punto y coma
         assertThat(c.csvSeparator()).isEqualTo(';');
         assertThat(c.voiceSettings().includeSender()).isFalse();
-        assertThat(c.licenseEnforce()).isFalse();
+        assertThat(c.licenseEnforce()).as("DP-07: sin licencia no se captura").isTrue();
     }
 }

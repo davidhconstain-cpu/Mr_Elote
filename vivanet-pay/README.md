@@ -89,7 +89,7 @@ Archivo en el directorio de datos. Las claves no secretas se leen en `app/AppCon
 | `voice.maxAgeMinutes` | `15` | No anuncia eventos más antiguos que esto. |
 | `voice.connectorAlerts` | `true` | Anuncia cuando un conector se desconecta. |
 | `backup.onStart` | `true` | Respaldo de la base al iniciar. |
-| `license.enforce` | `false` | Si es `true`, la captura no arranca con la prueba vencida o sospechosa (DP-07). |
+| `license.enforce` | `true` | Sin prueba ni licencia vigente no se captura (DP-07). `false` solo informa. |
 | `connector.gmail.clientSecretsPath` | `<datos>/gmail/client_secret.json` | Archivo de credenciales de Google Cloud. |
 | `connector.gmail.senders` | `nequi.com.co,bancolombia.com.co` | Remitentes permitidos (DP-02). |
 | `connector.gmail.query` | `from:(<remitentes>) newer_than:2d` | Búsqueda de la sincronización inicial. |

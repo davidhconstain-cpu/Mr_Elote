@@ -20,6 +20,10 @@ public final class UiContext {
         void requestExit();
 
         void onPreferencesChanged();
+
+        /** La licencia cambió (p. ej. se activó un código): arrancar o detener la captura según corresponda. */
+        default void onLicenseChanged(com.vivanetpay.licensing.LicenseInfo info) {
+        }
     }
 
     public final AppContext app;

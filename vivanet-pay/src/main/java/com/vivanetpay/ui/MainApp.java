@@ -1,6 +1,7 @@
 package com.vivanetpay.ui;
 
 import com.vivanetpay.app.AppConfig;
+import com.vivanetpay.licensing.LicenseInfo;
 import com.vivanetpay.app.Bootstrap;
 import com.vivanetpay.app.AppContext;
 import com.vivanetpay.application.AppEvent;
@@ -45,6 +46,11 @@ public class MainApp extends Application implements UiContext.Shell {
     /** Revisa cada 30 s si cambió la IP del computador en la Wi‑Fi (aviso para actualizar MacroDroid). */
     private java.util.concurrent.ScheduledExecutorService ipWatch;
     static final String BANNER_IP = "red:ip";
+    static final String BANNER_LICENSE = "licencia";
+    /** true mientras la licencia no permite capturar (se pausaron los conectores por eso). */
+    private volatile boolean licenseBlocked;
+    /** Día (yyyy-MM-dd) del último recordatorio de vencimiento en la bandeja: uno por día. */
+    private String lastLicenseReminderDay;
     private final AtomicBoolean refreshQueued = new AtomicBoolean();
     private final AtomicBoolean exiting = new AtomicBoolean();
 
@@ -137,9 +143,12 @@ public class MainApp extends Application implements UiContext.Shell {
         updateTray();
         if (!result.databaseHealthy()) {
             banner("La base de datos tiene problemas de integridad. Ve a Diagnóstico y restaura un respaldo.");
-        } else if (!result.license().status().allowsCapture()) {
-            banner(result.license().message());
         }
+        licenseBlocked = ctx.app.config().licenseEnforce() && !result.license().status().allowsCapture();
+        if (result.databaseHealthy()) {
+            showLicenseNotice(result.license());
+        }
+        ipWatch.scheduleWithFixedDelay(this::checkLicense, 1, 1, java.util.concurrent.TimeUnit.HOURS);
         Log.L.info("Interfaz lista (bandeja: {}, minimizado: {})", trayInstalled, minimized);
     }
 
@@ -289,6 +298,12 @@ public class MainApp extends Application implements UiContext.Shell {
 
     private void toggleCapture() {
         boolean pause = !ctx.capturePaused();
+        if (!pause && licenseBlocked) {
+            showWindow();
+            navigate("license");
+            banner(BANNER_LICENSE, "No se puede reanudar la captura sin licencia vigente. Activa tu código aquí.");
+            return;
+        }
         Background.run(() -> ctx.setCapturePaused(pause), () -> {
             updateTray();
             scheduleRefresh();
@@ -315,6 +330,80 @@ public class MainApp extends Application implements UiContext.Shell {
             }
         } else {
             requestExit();
+        }
+    }
+
+    // ---- Licencia (DP-07) ----
+
+    /** En el hilo del vigilante: verifica la licencia cada hora (la app suele quedar abierta días enteros). */
+    private void checkLicense() {
+        try {
+            LicenseInfo info = ctx.app.licenseService().check();
+            Platform.runLater(() -> applyLicense(info));
+        } catch (RuntimeException e) {
+            Log.L.warn("No se pudo verificar la licencia: {}", e.getMessage());
+        }
+    }
+
+    /** Siempre en el hilo de JavaFX. */
+    private void applyLicense(LicenseInfo info) {
+        if (exiting.get()) {
+            return;
+        }
+        boolean blocked = ctx.app.config().licenseEnforce() && !info.status().allowsCapture();
+        if (blocked && !licenseBlocked) {
+            licenseBlocked = true;
+            Log.L.warn("Captura detenida por licencia: {}", info.status());
+            Background.run(() -> ctx.setCapturePaused(true), () -> {
+                updateTray();
+                scheduleRefresh();
+            }, e -> Log.L.warn("No se pudo pausar la captura: {}", e.getMessage()));
+            notifyUser(BANNER_LICENSE, info.status().label(), info.message(), true);
+            return;
+        }
+        if (!blocked && licenseBlocked) {
+            licenseBlocked = false;
+            Background.run(() -> {
+                ctx.setCapturePaused(false);
+                return com.vivanetpay.app.Bootstrap.startConnectors(ctx.app);
+            }, started -> {
+                Log.L.info("Captura habilitada por licencia; conectores arrancados: {}", started);
+                updateTray();
+                scheduleRefresh();
+            }, e -> banner("No se pudo iniciar la captura: " + Ui.describe(e)));
+        }
+        showLicenseNotice(info);
+    }
+
+    private void showLicenseNotice(LicenseInfo info) {
+        if (window == null) {
+            return;
+        }
+        if (licenseBlocked) {
+            window.banner(BANNER_LICENSE, info.message() + " (pantalla Licencia)");
+        } else if (info.expiringSoon()) {
+            String text = (info.licenseExpiresAt() == null ? "Tu prueba gratuita" : "Tu licencia")
+                    + (info.daysRemaining() == 0 ? " está en días de gracia. " : " termina en " + info.daysRemaining()
+                    + " día(s). ") + "Renueva en la pantalla Licencia.";
+            window.banner(BANNER_LICENSE, text);
+            String today = java.time.LocalDate.now(com.vivanetpay.domain.AppTime.BOGOTA).toString();
+            if (trayInstalled && !today.equals(lastLicenseReminderDay)) {
+                lastLicenseReminderDay = today;
+                tray.notify("Vivanet Pay: renueva tu licencia", text, false);
+            }
+        } else {
+            window.clearBanner(BANNER_LICENSE);
+        }
+    }
+
+    @Override
+    public void onLicenseChanged(LicenseInfo info) {
+        applyLicense(info);
+    }
+
+    private void banner(String key, String message) {
+        if (window != null) {
+            window.banner(key, message);
         }
     }
 

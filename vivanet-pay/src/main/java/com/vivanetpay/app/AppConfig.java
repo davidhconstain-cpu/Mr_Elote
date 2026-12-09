@@ -43,7 +43,7 @@ import java.util.Set;
  * voice.connectorAlerts=true
  * export.csv.separator=;                 (DP-08; ; , | tab)
  * backup.onStart=true                      (frecuencia/retención DP-05/DP-10)
- * license.enforce=false                    (DP-07)
+ * license.enforce=true                     (DP-07: sin licencia vigente no se captura)
  * </pre>
  */
 public final class AppConfig {
@@ -293,7 +293,7 @@ public final class AppConfig {
     }
 
     public boolean licenseEnforce() {
-        return getBoolean("license.enforce", false);
+        return getBoolean("license.enforce", true);
     }
 
     /** Por defecto arrancan ambos: Gmail sin credenciales queda REQUIERE_AUTORIZACION (sin red) y Android escucha en 127.0.0.1. */

@@ -25,12 +25,14 @@ public record AuditEntry(Long id, String entityType, String entityId, String act
     public static final String ENTITY_CONNECTOR = "connector";
     public static final String ENTITY_LICENSE = "license_state";
     public static final String ENTITY_SETTING = "app_setting";
+    public static final String ENTITY_CASH_SHIFT = "cash_shift";
 
     public static final String ACTION_CREATE = "CREATE";
     public static final String ACTION_STATUS_CHANGE = "STATUS_CHANGE";
     public static final String ACTION_REVIEW_KEEP = "REVIEW_KEEP";
     public static final String ACTION_DUPLICATE_OVERRIDE = "DUPLICATE_OVERRIDE";
     public static final String ACTION_SETTING_CHANGE = "SETTING_CHANGE";
+    public static final String ACTION_CLOSE = "CLOSE";
 
     public AuditEntry {
         Objects.requireNonNull(entityType, "entityType");

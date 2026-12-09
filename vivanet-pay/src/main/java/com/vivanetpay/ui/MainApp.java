@@ -47,6 +47,7 @@ public class MainApp extends Application implements UiContext.Shell {
     private java.util.concurrent.ScheduledExecutorService ipWatch;
     static final String BANNER_IP = "red:ip";
     static final String BANNER_LICENSE = "licencia";
+    static final String BANNER_SUMMARY = "resumen";
     /** true mientras la licencia no permite capturar (se pausaron los conectores por eso). */
     private volatile boolean licenseBlocked;
     /** Día (yyyy-MM-dd) del último recordatorio de vencimiento en la bandeja: uno por día. */
@@ -149,6 +150,7 @@ public class MainApp extends Application implements UiContext.Shell {
             showLicenseNotice(result.license());
         }
         ipWatch.scheduleWithFixedDelay(this::checkLicense, 1, 1, java.util.concurrent.TimeUnit.HOURS);
+        ipWatch.scheduleWithFixedDelay(this::tickDailySummary, 2, 1, java.util.concurrent.TimeUnit.MINUTES);
         Log.L.info("Interfaz lista (bandeja: {}, minimizado: {})", trayInstalled, minimized);
     }
 
@@ -331,6 +333,47 @@ public class MainApp extends Application implements UiContext.Shell {
         } else {
             requestExit();
         }
+    }
+
+    // ---- Resumen diario ----
+
+    /** Día (yyyy-MM-dd) del último aviso de que el resumen no se pudo enviar: uno por día. */
+    private String lastSummaryWarningDay;
+
+    /** En el hilo del vigilante, cada minuto. */
+    private void tickDailySummary() {
+        var outcome = ctx.app.dailySummaryScheduler().tick();
+        Platform.runLater(() -> {
+            if (exiting.get()) {
+                return;
+            }
+            String today = java.time.LocalDate.now(com.vivanetpay.domain.AppTime.BOGOTA).toString();
+            switch (outcome) {
+                case com.vivanetpay.summary.DailySummaryScheduler.Outcome.Sent s -> {
+                    if (trayInstalled) {
+                        tray.notify("Resumen diario enviado", "Se envió el resumen a " + String.join(", ", s.to())
+                                + ".", false);
+                    }
+                    if (window != null) {
+                        window.clearBanner(BANNER_SUMMARY);
+                    }
+                }
+                case com.vivanetpay.summary.DailySummaryScheduler.Outcome.NotAuthorized n -> {
+                    if (!today.equals(lastSummaryWarningDay)) {
+                        lastSummaryWarningDay = today;
+                        notifyUser(BANNER_SUMMARY, "Resumen diario sin enviar", "falta autorizar el envío con "
+                                + "Gmail en la pantalla Caja.", true);
+                    }
+                }
+                case com.vivanetpay.summary.DailySummaryScheduler.Outcome.Failed f -> {
+                    if (!today.equals(lastSummaryWarningDay)) {
+                        lastSummaryWarningDay = today;
+                        notifyUser(BANNER_SUMMARY, "Resumen diario sin enviar", f.message(), true);
+                    }
+                }
+                case com.vivanetpay.summary.DailySummaryScheduler.Outcome.Nothing n -> { }
+            }
+        });
     }
 
     // ---- Licencia (DP-07) ----

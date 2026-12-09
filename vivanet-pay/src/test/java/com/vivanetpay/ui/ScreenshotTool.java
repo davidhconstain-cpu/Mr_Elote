@@ -33,7 +33,7 @@ public class ScreenshotTool extends Application {
         }
     }
 
-    private static final List<String> IDS = List.of("dashboard", "history", "pending", "connectors", "voice", "settings", "license", "diagnostics");
+    private static final List<String> IDS = List.of("dashboard", "history", "pending", "cash", "connectors", "voice", "settings", "license", "diagnostics");
 
     @Override
     public void start(Stage stage) throws Exception {
@@ -44,6 +44,9 @@ public class ScreenshotTool extends Application {
         AppConfig config = AppConfig.load();
         Bootstrap.Result r = Bootstrap.start(AppContext.builder(config).speechEngine(SpeechEngines.create())
                 .secretStore(SecretStores.forCurrentOs(config.dataDir())).parsers(DefaultParsers.all()));
+        var cash = r.context().cashShiftService();
+        cash.close(cash.open("María", "demo").id(), 0L, null, "demo");
+        cash.open("Juan", "demo");
         String[] texts = {"Ana Pérez te envió $125.000", "Luis Gómez te envió $48.500", "Te llegaron $2.300.000 de Carlos"};
         int i = 0;
         for (String t : texts) {

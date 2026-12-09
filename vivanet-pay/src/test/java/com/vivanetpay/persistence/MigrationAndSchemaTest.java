@@ -18,8 +18,8 @@ class MigrationAndSchemaTest {
     void migraUnaVezYEsIdempotente() {
         Database db = Database.openAndMigrate(dir.resolve("a.db"));
         MigrationRunner runner = new MigrationRunner(db);
-        assertThat(runner.currentVersion()).isEqualTo(2);
-        assertThat(runner.migrate()).isEqualTo(2);
+        assertThat(runner.currentVersion()).isEqualTo(3);
+        assertThat(runner.migrate()).isEqualTo(3);
         String journal = db.withConnection(c -> {
             try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("PRAGMA journal_mode")) {
                 rs.next();
@@ -40,7 +40,7 @@ class MigrationAndSchemaTest {
     void creaTodasLasTablasDelIdd() {
         Database db = Database.openAndMigrate(dir.resolve("b.db"));
         for (String t : new String[]{"payment_event", "payment_transaction", "connector", "validation",
-                "voice_announcement", "audit_log", "app_setting", "license_state", "install_identity", "license_activation", "schema_version"}) {
+                "voice_announcement", "audit_log", "app_setting", "license_state", "install_identity", "license_activation", "cash_shift", "schema_version"}) {
             int n = db.withConnection(c -> {
                 try (Statement st = c.createStatement();
                      ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='" + t + "'")) {

@@ -7,6 +7,7 @@ import com.vivanetpay.reporting.BankBreakdown;
 import com.vivanetpay.reporting.DashboardSummary;
 import com.vivanetpay.reporting.HistoryFilter;
 import com.vivanetpay.reporting.HistoryRow;
+import com.vivanetpay.reporting.PeriodTotals;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -45,35 +46,7 @@ public final class ReportingQueries {
         String confirmed = in(EventStatus.confirmedStatuses());
         String unconfirmed = in(EventStatus.unconfirmedStatuses());
         return db.withConnection(c -> {
-            Map<String, long[]> byBank = new LinkedHashMap<>();
-            String sql = "SELECT COALESCE(t.bank, '" + UNIDENTIFIED_BANK + "') AS bank, "
-                    + "SUM(CASE WHEN e.status IN (" + confirmed + ") THEN t.amount ELSE 0 END) AS ctotal, "
-                    + "SUM(CASE WHEN e.status IN (" + confirmed + ") THEN 1 ELSE 0 END) AS ccount, "
-                    + "SUM(CASE WHEN e.status IN (" + unconfirmed + ") THEN t.amount ELSE 0 END) AS utotal, "
-                    + "SUM(CASE WHEN e.status IN (" + unconfirmed + ") THEN 1 ELSE 0 END) AS ucount "
-                    + "FROM payment_transaction t JOIN payment_event e ON e.id = t.event_id "
-                    + "WHERE t.occurred_at >= ? AND t.occurred_at < ? AND e.status IN (" + confirmed + "," + unconfirmed + ") "
-                    + "GROUP BY 1 ORDER BY (ctotal + utotal) DESC, bank";
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                Jdbc.setInstant(ps, 1, from);
-                Jdbc.setInstant(ps, 2, to);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        byBank.put(rs.getString("bank"), new long[]{rs.getLong("ctotal"), rs.getLong("ccount"),
-                                rs.getLong("utotal"), rs.getLong("ucount")});
-                    }
-                }
-            }
-            List<BankBreakdown> breakdown = new ArrayList<>();
-            long ct = 0, cc = 0, ut = 0, uc = 0;
-            for (var en : byBank.entrySet()) {
-                long[] v = en.getValue();
-                breakdown.add(new BankBreakdown(en.getKey(), v[0], (int) v[1], v[2], (int) v[3]));
-                ct += v[0];
-                cc += v[1];
-                ut += v[2];
-                uc += v[3];
-            }
+            PeriodTotals totals = totals(c, from, to);
             HistoryRow last = null;
             try (PreparedStatement ps = c.prepareStatement(SELECT_ROW + "WHERE t.id IS NOT NULL AND t.occurred_at >= ? "
                     + "AND t.occurred_at < ? AND e.status IN (" + confirmed + "," + unconfirmed + ") "
@@ -92,8 +65,79 @@ public final class ReportingQueries {
                 rs.next();
                 pending = rs.getInt(1);
             }
-            return new DashboardSummary(day, ct, (int) cc, ut, (int) uc, pending, breakdown, last, generatedAt);
+            return new DashboardSummary(day, totals.confirmedTotal(), totals.confirmedCount(),
+                    totals.unconfirmedTotal(), totals.unconfirmedCount(), pending, totals.byBank(), last, generatedAt);
         });
+    }
+
+    /**
+     * Totales de un periodo [from, to) por fecha del movimiento: confirmados, por verificar y desglose por entidad.
+     * Excluye DUPLICADO, RECHAZADO y ERROR (igual que el tablero).
+     */
+    public PeriodTotals totals(Instant from, Instant to) {
+        return db.withConnection(c -> totals(c, from, to));
+    }
+
+    /** Pago confirmado de mayor valor del periodo (nullable). */
+    public HistoryRow largestConfirmed(Instant from, Instant to) {
+        return db.withConnection(c -> {
+            try (PreparedStatement ps = c.prepareStatement(SELECT_ROW + "WHERE t.id IS NOT NULL AND t.occurred_at >= ? "
+                    + "AND t.occurred_at < ? AND e.status IN (" + in(EventStatus.confirmedStatuses()) + ") "
+                    + "ORDER BY t.amount DESC, t.occurred_at LIMIT 1")) {
+                Jdbc.setInstant(ps, 1, from);
+                Jdbc.setInstant(ps, 2, to);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? mapRow(rs) : null;
+                }
+            }
+        });
+    }
+
+    /** Eventos en bandeja de revisión (todas las fechas). */
+    public int pendingReviewCount() {
+        return db.withConnection(c -> {
+            try (PreparedStatement ps = c.prepareStatement(
+                    "SELECT COUNT(*) FROM payment_event WHERE status = 'PENDIENTE_REVISION'");
+                 ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        });
+    }
+
+    private PeriodTotals totals(java.sql.Connection c, Instant from, Instant to) throws SQLException {
+        String confirmed = in(EventStatus.confirmedStatuses());
+        String unconfirmed = in(EventStatus.unconfirmedStatuses());
+        Map<String, long[]> byBank = new LinkedHashMap<>();
+        String sql = "SELECT COALESCE(t.bank, '" + UNIDENTIFIED_BANK + "') AS bank, "
+                + "SUM(CASE WHEN e.status IN (" + confirmed + ") THEN t.amount ELSE 0 END) AS ctotal, "
+                + "SUM(CASE WHEN e.status IN (" + confirmed + ") THEN 1 ELSE 0 END) AS ccount, "
+                + "SUM(CASE WHEN e.status IN (" + unconfirmed + ") THEN t.amount ELSE 0 END) AS utotal, "
+                + "SUM(CASE WHEN e.status IN (" + unconfirmed + ") THEN 1 ELSE 0 END) AS ucount "
+                + "FROM payment_transaction t JOIN payment_event e ON e.id = t.event_id "
+                + "WHERE t.occurred_at >= ? AND t.occurred_at < ? AND e.status IN (" + confirmed + "," + unconfirmed + ") "
+                + "GROUP BY 1 ORDER BY (ctotal + utotal) DESC, bank";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            Jdbc.setInstant(ps, 1, from);
+            Jdbc.setInstant(ps, 2, to);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    byBank.put(rs.getString("bank"), new long[]{rs.getLong("ctotal"), rs.getLong("ccount"),
+                            rs.getLong("utotal"), rs.getLong("ucount")});
+                }
+            }
+        }
+        List<BankBreakdown> breakdown = new ArrayList<>();
+        long ct = 0, cc = 0, ut = 0, uc = 0;
+        for (var en : byBank.entrySet()) {
+            long[] v = en.getValue();
+            breakdown.add(new BankBreakdown(en.getKey(), v[0], (int) v[1], v[2], (int) v[3]));
+            ct += v[0];
+            cc += v[1];
+            ut += v[2];
+            uc += v[3];
+        }
+        return new PeriodTotals(ct, (int) cc, ut, (int) uc, breakdown);
     }
 
     /** Historial filtrado, más reciente primero. */

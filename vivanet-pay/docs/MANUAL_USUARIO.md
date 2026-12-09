@@ -122,7 +122,29 @@ La pantalla también indica el motor de voz que usa el equipo.
 - **Al cerrar la ventana, seguir funcionando en la bandeja del sistema**: si está marcada, la X de la ventana solo oculta la aplicación y sigue detectando pagos (ver sección 7).
 - **Zona horaria** (America/Bogota) y **Moneda** (COP): solo lectura. Vivanet Pay siempre trabaja en pesos colombianos y hora de Colombia.
 
-### 4.7 Licencia
+### 4.7 Caja
+
+**Cierre de caja por turnos**
+
+1. Al empezar a atender, escriba el nombre del cajero y pulse **Abrir turno**. Solo puede haber un turno abierto.
+2. Durante el turno la tarjeta muestra en vivo cuántas transferencias confirmadas llegaron y por cuánto, por banco. Los pagos «por verificar» se muestran aparte y no se suman.
+3. Al terminar, escriba (opcional) cuánto vendió el cajero por transferencia según su registro (caja, cuaderno o sistema) y pulse **Cerrar turno**.
+4. Vivanet Pay compara: **✔ Cuadra**, **⚠ Faltan $X** (el cajero registró más de lo que llegó: revise antes de pagarle o despedir al cliente) o **Sobran $X** (llegaron transferencias que el cajero no registró).
+5. **Copiar para WhatsApp** copia el cierre listo para enviarlo al dueño.
+
+Los totales del cierre quedan fijos; en **Últimos cierres** puede volver a ver y copiar cualquiera.
+
+**Resumen diario al dueño**
+
+Cada día, a la hora elegida, Vivanet Pay envía un correo con: total confirmado por banco, comparación con el día anterior, pago más grande, cierres de caja con sus diferencias y lo que falta revisar.
+
+1. Escriba el nombre del negocio y el correo del dueño (hasta 3, separados por coma), elija la hora, marque **Enviar el resumen todos los días** y pulse **Guardar**.
+2. Pulse **Autorizar envío con Gmail**, entre con el Gmail del negocio y acepte «Enviar correo electrónico en tu nombre». Es un permiso aparte: la lectura de pagos sigue siendo de solo lectura y Vivanet Pay nunca borra ni modifica correos.
+3. Pulse **Enviar ahora** para probar. El primer correo puede llegar a Spam: márquelo como «No es spam».
+
+Si el computador está apagado a la hora del envío, el resumen pendiente se envía al volver a abrir Vivanet Pay. Si el envío falla, se reintenta cada 15 minutos y aparece un aviso. **Ver resumen de hoy** y **Copiar para WhatsApp** sirven aunque no use el correo.
+
+### 4.8 Licencia
 
 Vivanet Pay trae **un mes de prueba gratuita** que empieza la primera vez que se abre. Después necesita una licencia (mensual o anual).
 
@@ -138,7 +160,7 @@ Avisos:
 - Si la fecha de Windows se atrasa a propósito o por error, el estado pasa a «Fecha del equipo inconsistente». Corrija la fecha y hora de Windows y vuelva a pegar su código de activación.
 - Cada código sirve solo para el equipo cuyo código se envió. Si cambia de computador, pida un código nuevo con el código del equipo nuevo.
 
-### 4.8 Diagnóstico
+### 4.9 Diagnóstico
 
 Pantalla para revisar el estado técnico y para copias de seguridad:
 

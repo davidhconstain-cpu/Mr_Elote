@@ -48,12 +48,22 @@ public final class GoogleGmailAuth implements GmailAuth {
 
     private final Path clientSecretsPath;
     private final SecretStoreDataStoreFactory dataStore;
+    private final String scope;
     private final JsonFactory json = GsonFactory.getDefaultInstance();
     private HttpTransport transport;
 
     public GoogleGmailAuth(Path clientSecretsPath, SecretStore secrets, String connectorId) {
+        this(clientSecretsPath, secrets, "gmail." + connectorId + ".", SCOPE);
+    }
+
+    /**
+     * Autorización con otro alcance y otro almacén de tokens. Solo la usa {@link GmailSummarySender} (envío del
+     * resumen diario, permiso solo de envío); la lectura de pagos sigue siendo de solo lectura y con tokens aparte.
+     */
+    GoogleGmailAuth(Path clientSecretsPath, SecretStore secrets, String storePrefix, String scope) {
         this.clientSecretsPath = clientSecretsPath;
-        this.dataStore = new SecretStoreDataStoreFactory(secrets, "gmail." + connectorId + ".");
+        this.dataStore = new SecretStoreDataStoreFactory(secrets, storePrefix);
+        this.scope = scope;
     }
 
     /**
@@ -69,7 +79,7 @@ public final class GoogleGmailAuth implements GmailAuth {
 
     private AuthorizationCodeFlow flow() throws IOException {
         GoogleClientSecrets secrets = GmailCredentials.find(clientSecretsPath).secrets();
-        return new GoogleAuthorizationCodeFlow.Builder(transport(), json, secrets, List.of(SCOPE))
+        return new GoogleAuthorizationCodeFlow.Builder(transport(), json, secrets, List.of(scope))
                 .setDataStoreFactory(dataStore)
                 .setAccessType("offline")
                 .enablePKCE()
@@ -97,6 +107,20 @@ public final class GoogleGmailAuth implements GmailAuth {
 
     @Override
     public GmailClient authorize() throws IOException {
+        return client(authorizeCredential());
+    }
+
+    /** Servicio de Gmail tras autorizar en el navegador. */
+    Gmail authorizeService() throws IOException {
+        return service(authorizeCredential());
+    }
+
+    /** Servicio de Gmail con los tokens guardados (falla si no hay autorización). */
+    Gmail openService() throws IOException {
+        return service(loadCredential(flow()));
+    }
+
+    private Credential authorizeCredential() throws IOException {
         AuthorizationCodeFlow flow = flow();
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().setHost("127.0.0.1").setPort(-1).build();
         ExecutorService ex = Executors.newSingleThreadExecutor(r -> {
@@ -124,7 +148,7 @@ public final class GoogleGmailAuth implements GmailAuth {
             }
             ex.shutdownNow();
         }
-        return client(credential);
+        return credential;
     }
 
     @Override
@@ -134,8 +158,11 @@ public final class GoogleGmailAuth implements GmailAuth {
     }
 
     private GmailClient client(Credential credential) throws IOException {
-        Gmail gmail = new Gmail.Builder(transport(), json, credential).setApplicationName(APPLICATION_NAME).build();
-        return new GoogleGmailClient(gmail);
+        return new GoogleGmailClient(service(credential));
+    }
+
+    private Gmail service(Credential credential) {
+        return new Gmail.Builder(transport(), json, credential).setApplicationName(APPLICATION_NAME).build();
     }
 
     @Override

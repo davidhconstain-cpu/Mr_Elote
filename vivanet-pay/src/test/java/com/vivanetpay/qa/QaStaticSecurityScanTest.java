@@ -127,14 +127,31 @@ class QaStaticSecurityScanTest {
 
     @Test
     void gmailSoloPideElAlcanceDeSoloLectura() throws IOException {
+        // Única excepción: el envío del resumen diario al dueño (gmail.send, tokens aparte). Nunca modificar,
+        // borrar ni redactar sobre el buzón, y la lectura de pagos sigue siendo solo lectura.
+        String sender = "com/vivanetpay/integration/gmail/GmailSummarySender.java";
         for (Src s : sources()) {
-            assertThat(s.text()).as(s.name()).doesNotContain("GMAIL_MODIFY").doesNotContain("GMAIL_SEND")
+            boolean isSender = s.name().equals(sender);
+            assertThat(s.text()).as(s.name()).doesNotContain("GMAIL_MODIFY")
                     .doesNotContain("GMAIL_COMPOSE").doesNotContain("GMAIL_INSERT").doesNotContain("MAIL_GOOGLE_COM")
-                    .doesNotContain("gmail.modify").doesNotContain("gmail.send").doesNotContain("https://mail.google.com/");
+                    .doesNotContain("gmail.modify").doesNotContain("https://mail.google.com/");
             assertThat(s.text()).as(s.name() + ": sin escrituras sobre el buzón")
-                    .doesNotContain(".messages().send(").doesNotContain(".messages().trash(").doesNotContain(".messages().modify(")
-                    .doesNotContain(".messages().delete(").doesNotContain(".drafts()");
+                    .doesNotContain(".messages().trash(").doesNotContain(".messages().modify(")
+                    .doesNotContain(".messages().delete(").doesNotContain(".drafts()")
+                    .doesNotContain(".messages().insert(").doesNotContain(".messages().batchModify(");
+            if (!isSender) {
+                assertThat(s.text()).as(s.name() + ": el envío solo existe en " + sender)
+                        .doesNotContain("GMAIL_SEND").doesNotContain("gmail.send").doesNotContain(".messages().send(");
+            }
         }
+        String reader = sources().stream().filter(s -> s.name().endsWith("integration/gmail/GoogleGmailAuth.java"))
+                .findFirst().orElseThrow().text();
+        assertThat(reader).contains("SCOPE = GmailScopes.GMAIL_READONLY");
+        String provider = sources().stream()
+                .filter(s -> s.name().endsWith("integration/gmail/GmailConnectorProvider.java"))
+                .findFirst().orElseThrow().text();
+        assertThat(provider).as("el conector de lectura usa el constructor de solo lectura")
+                .contains("new GoogleGmailAuth(settings.clientSecretsPath(), deps.secretStore(), deps.connectorId())");
     }
 
     @Test

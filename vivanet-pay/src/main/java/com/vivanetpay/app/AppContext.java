@@ -85,6 +85,10 @@ public final class AppContext implements AutoCloseable {
     private final ConnectorMonitor connectorMonitor;
     private final SecretStore secretStore;
     private final LicenseService licenseService;
+    private final com.vivanetpay.cash.CashShiftService cashShiftService;
+    private final com.vivanetpay.summary.DailySummaryService dailySummaryService;
+    private final com.vivanetpay.summary.DailySummaryScheduler dailySummaryScheduler;
+    private final com.vivanetpay.summary.SummaryMailer summaryMailer;
 
     private AppContext(Builder b) {
         this.config = b.config;
@@ -128,6 +132,16 @@ public final class AppContext implements AutoCloseable {
         connectorRegistry.addGlobalListener(connectorMonitor);
         this.secretStore = b.secretStore != null ? b.secretStore : new InMemorySecretStore();
         this.licenseService = new LicenseService(database, new LicenseRepository(), auditRepository, clock);
+        this.cashShiftService = new com.vivanetpay.cash.CashShiftService(database,
+                new com.vivanetpay.persistence.CashShiftRepository(), reportingQueries, auditRepository, clock);
+        this.dailySummaryService = new com.vivanetpay.summary.DailySummaryService(reportingQueries, cashShiftService,
+                clock);
+        this.summaryMailer = b.summaryMailer != null ? b.summaryMailer
+                : new com.vivanetpay.integration.gmail.GmailSummarySender(com.vivanetpay.integration.gmail.GmailSettings
+                .from(config.connectorSettings(com.vivanetpay.domain.ConnectorType.GMAIL), config.dataDir())
+                .clientSecretsPath(), secretStore);
+        this.dailySummaryScheduler = new com.vivanetpay.summary.DailySummaryScheduler(settingsRepository,
+                dailySummaryService, () -> summaryMailer, clock);
     }
 
     public static Builder builder(AppConfig config) {
@@ -140,6 +154,7 @@ public final class AppContext implements AutoCloseable {
         private Clock clock = Clock.systemUTC();
         private SpeechEngine speechEngine;
         private SecretStore secretStore;
+        private com.vivanetpay.summary.SummaryMailer summaryMailer;
         private ValidationPolicy policy;
         private final List<PaymentParser> parsers = new ArrayList<>();
 
@@ -152,6 +167,8 @@ public final class AppContext implements AutoCloseable {
         public Builder speechEngine(SpeechEngine v) { this.speechEngine = v; return this; }
         /** Almacén de secretos (por defecto en memoria: SOLO pruebas). */
         public Builder secretStore(SecretStore v) { this.secretStore = v; return this; }
+
+        public Builder summaryMailer(com.vivanetpay.summary.SummaryMailer v) { this.summaryMailer = v; return this; }
         /** Política (por defecto {@link ConservativeValidationPolicy} con {@link AppConfig#policyConfig()}). */
         public Builder validationPolicy(ValidationPolicy v) { this.policy = v; return this; }
         /** Si no se registra ningún parser se usan {@link DefaultParsers#all()}; registrar alguno los sustituye. */
@@ -209,6 +226,10 @@ public final class AppContext implements AutoCloseable {
     public ConnectorRegistry connectorRegistry() { return connectorRegistry; }
     public SecretStore secretStore() { return secretStore; }
     public LicenseService licenseService() { return licenseService; }
+    public com.vivanetpay.cash.CashShiftService cashShiftService() { return cashShiftService; }
+    public com.vivanetpay.summary.DailySummaryService dailySummaryService() { return dailySummaryService; }
+    public com.vivanetpay.summary.DailySummaryScheduler dailySummaryScheduler() { return dailySummaryScheduler; }
+    public com.vivanetpay.summary.SummaryMailer summaryMailer() { return summaryMailer; }
 
     /** Cierre ordenado: conectores → ingesta → voz. */
     @Override

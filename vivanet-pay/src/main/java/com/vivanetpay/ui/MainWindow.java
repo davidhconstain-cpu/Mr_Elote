@@ -1,5 +1,6 @@
 package com.vivanetpay.ui;
 
+import com.vivanetpay.ui.view.CashScreen;
 import com.vivanetpay.ui.view.ConnectorsScreen;
 import com.vivanetpay.ui.view.DashboardScreen;
 import com.vivanetpay.ui.view.DiagnosticsScreen;
@@ -41,7 +42,7 @@ public final class MainWindow {
     private String currentId;
 
     public MainWindow(UiContext ctx) {
-        for (Screen s : new Screen[]{new DashboardScreen(ctx), new HistoryScreen(ctx), new PendingScreen(ctx),
+        for (Screen s : new Screen[]{new DashboardScreen(ctx), new HistoryScreen(ctx), new PendingScreen(ctx), new CashScreen(ctx),
                 new ConnectorsScreen(ctx), new VoiceScreen(ctx), new SettingsScreen(ctx), new LicenseScreen(ctx), new DiagnosticsScreen(ctx)}) {
             screens.put(s.id(), s);
         }

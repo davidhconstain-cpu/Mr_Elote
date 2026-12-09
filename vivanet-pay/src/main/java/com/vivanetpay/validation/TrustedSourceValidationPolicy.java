@@ -41,7 +41,7 @@ public final class TrustedSourceValidationPolicy implements ValidationPolicy {
     /** Dominios de correo esperados por entidad (clave en minúsculas, tal como la normaliza el parser). */
     static final Map<String, Set<String>> BANK_DOMAINS = Map.of(
             "nequi", Set.of("nequi.com.co"),
-            "bancolombia", Set.of("bancolombia.com.co"));
+            "bancolombia", Set.of("bancolombia.com.co", "notificacionesbancolombia.com"));
 
     private volatile ValidationPolicyConfig config;
     private final ConservativeValidationPolicy conservative;

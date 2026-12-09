@@ -39,7 +39,7 @@ Fuentes del valor provisional: `docs/ARQUITECTURA.md` (tabla de decisiones provi
 **Regla exacta (`validation/TrustedSourceValidationPolicy`, id `fuentes-verificadas-dp01-v1`)**. Un evento pasa a `VALIDADO_POR_FUENTE` (voz "Pago recibido por X pesos desde <entidad>.") solo si, además de pasar las reglas generales (formato, importe > 0, COP, sin advertencias, **sin posible duplicado/ambigüedad**, confianza ≥ `policy.minConfidence` = 0,9):
 
 - **ANDROID_NEQUI** (regla `AUTO_ANDROID_NEQUI`): llegó por el webhook **autenticado** (cabecera interna `webhook.auth`, que solo pone el receptor tras autenticar), parser `nequi-android-v1` con confianza ≥ 0,9, importe > 0 y, si el celular reporta el paquete, este contiene "nequi".
-- **GMAIL** (regla `AUTO_GMAIL_DKIM`): el remitente es de un dominio esperado de la entidad detectada (Nequi: `nequi.com.co`; Bancolombia: `bancolombia.com.co`, incluidos subdominios) **y** `Authentication-Results` (o, si falta, `ARC-Authentication-Results`) emitido por Google indica `dkim=pass` alineado con ese dominio y (`spf=pass` o `dmarc=pass`) alineado; un `dmarc=fail` lo anula; las cabeceras de otro servidor se ignoran; parser de correo con confianza ≥ 0,9. **Sin cabecera de autenticación no se confirma.**
+- **GMAIL** (regla `AUTO_GMAIL_DKIM`): el remitente es de un dominio esperado de la entidad detectada (Nequi: `nequi.com.co`; Bancolombia: `bancolombia.com.co` y `notificacionesbancolombia.com` (alertas), incluidos subdominios) **y** `Authentication-Results` (o, si falta, `ARC-Authentication-Results`) emitido por Google indica `dkim=pass` alineado con ese dominio y (`spf=pass` o `dmarc=pass`) alineado; un `dmarc=fail` lo anula; las cabeceras de otro servidor se ignoran; parser de correo con confianza ≥ 0,9. **Sin cabecera de autenticación no se confirma.**
 - En cualquier otro caso rige el flujo conservador (`PARSEADO` "por verificar", `PENDIENTE_REVISION` o `RECHAZADO`; voz "Nueva notificación… Verifica el pago.").
 - **Históricos** (sincronización inicial de Gmail) pueden quedar confirmados pero **nunca** se anuncian por voz.
 - **CP-014:** si un evento ya confirmado automáticamente coincide con otro de otra fuente (mismo importe y remitente en la ventana), el segundo va a revisión como posible duplicado: no se confirma ni se suma dos veces (`TrustedSourcePolicyTest.duplicadoEntreFuentesVaARevisionSinDobleConteo`).
@@ -59,7 +59,7 @@ Fuentes del valor provisional: `docs/ARQUITECTURA.md` (tabla de decisiones provi
 
 **Valor provisional**
 
-- Remitentes permitidos por defecto: `nequi.com.co` y `bancolombia.com.co` (`integration/gmail/GmailSettings.java`, constante `DEFAULT_SENDERS`; clave `connector.gmail.senders`).
+- Remitentes permitidos por defecto: `nequi.com.co`, `bancolombia.com.co` y `notificacionesbancolombia.com` (`integration/gmail/GmailSettings.java`, constante `DEFAULT_SENDERS`; clave `connector.gmail.senders`).
 - Búsqueda inicial por defecto: `from:(<remitentes>) newer_than:2d` (clave `connector.gmail.query`).
 - Parsers registrados (`parsing/DefaultParsers.java`): `NequiPushParser`, `NequiEmailParser`, `BancolombiaEmailParser`.
 - DaviPlata y Davivienda no tienen parser. Si se añaden sus remitentes a `connector.gmail.senders`, sus correos no se reconocen y pasan a revisión manual (`parsing/UnrecognizedFallbackParser.java`); no se anuncian como confirmados.

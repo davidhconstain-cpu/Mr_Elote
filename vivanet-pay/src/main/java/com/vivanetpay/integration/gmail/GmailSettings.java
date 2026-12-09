@@ -21,7 +21,8 @@ import java.util.Map;
 public record GmailSettings(Path clientSecretsPath, String query, List<String> senders, Duration pollInterval,
                             int initialMax, Duration backoffBase, Duration backoffMax) {
 
-    public static final List<String> DEFAULT_SENDERS = List.of("nequi.com.co", "bancolombia.com.co");
+    public static final List<String> DEFAULT_SENDERS = List.of("nequi.com.co", "bancolombia.com.co",
+            "notificacionesbancolombia.com");
 
     public static GmailSettings from(Map<String, String> s, Path dataDir) {
         Path secrets = optional(s, "clientSecretsPath").map(Path::of)

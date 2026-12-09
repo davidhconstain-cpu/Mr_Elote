@@ -91,7 +91,7 @@ Archivo en el directorio de datos. Las claves no secretas se leen en `app/AppCon
 | `backup.onStart` | `true` | Respaldo de la base al iniciar. |
 | `license.enforce` | `true` | Sin prueba ni licencia vigente no se captura (DP-07). `false` solo informa. |
 | `connector.gmail.clientSecretsPath` | `<datos>/gmail/client_secret.json` | Archivo de credenciales de Google Cloud. |
-| `connector.gmail.senders` | `nequi.com.co,bancolombia.com.co` | Remitentes permitidos (DP-02). |
+| `connector.gmail.senders` | `nequi.com.co,bancolombia.com.co,notificacionesbancolombia.com` | Remitentes permitidos (DP-02). |
 | `connector.gmail.query` | `from:(<remitentes>) newer_than:2d` | Búsqueda de la sincronización inicial. |
 | `connector.gmail.pollSeconds` | `60` | Intervalo de sondeo (mínimo 5). |
 | `connector.gmail.initialMax` | `50` | Máximo de correos en la sincronización inicial. |

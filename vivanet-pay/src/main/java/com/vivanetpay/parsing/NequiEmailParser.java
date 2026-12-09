@@ -22,13 +22,19 @@ public final class NequiEmailParser extends AbstractTemplateParser {
             Template.of("nombre-te-envio", NAME_BEFORE + VERB + AMT),
             Template.of("recibiste-de-nombre", "recibiste\\s+(?:un\\s+(?:pago|giro|envio)\\s+(?:por\\s+|de\\s+)?)?" + AMT
                     + "\\s+de\\s+(?<name>" + NAME_CHARS + ")" + NAME_END),
-            Template.of("te-enviaron", "te\\s+enviaron\\s+(?:por\\s+)?" + AMT));
+            Template.of("te-enviaron", "te\\s+enviaron\\s+(?:por\\s+)?" + AMT),
+            // Nequi Negocios: «Venta exitosa por $ 45.000 … Pagador: NOMBRE» (QR Bre-B y otros medios)
+            Template.of("venta-exitosa-pagador", "venta\\s+exitosa\\s+por\\s+" + AMT
+                    + "[\\s\\S]{0,400}?pagador\\s*:\\s*(?<name>" + NAME_CHARS + ")" + NAME_END),
+            Template.of("venta-exitosa", "venta\\s+exitosa\\s+por\\s+" + AMT));
 
     private static final List<Reject> REJECTS = List.of(
             Reject.of("\\b(?:enviaste|pagaste|retiraste|recargaste|transferiste|compraste|realizaste)\\b", "movimiento propio"),
             Reject.of("te\\s+(?:pidio|pide|esta\\s+pidiendo|cobro|solicito)\\b|solicitud\\s+de\\s+(?:dinero|plata|pago)|cobro\\s+pendiente",
                     "cobro o solicitud de dinero"),
-            Reject.of("codigo\\s+de\\s+(?:seguridad|verificacion)|clave\\s+(?:temporal|dinamica)", "código de seguridad"));
+            Reject.of("codigo\\s+de\\s+(?:seguridad|verificacion)|clave\\s+(?:temporal|dinamica)", "código de seguridad"),
+            Reject.of("venta\\s+(?:rechazada|fallida|anulada|reversada|pendiente)|estado\\s*:\\s*(?:rechazad|fallid|anulad|"
+                    + "reversad|pendient)", "venta no aprobada"));
 
     private final Set<String> allowedDomains;
 

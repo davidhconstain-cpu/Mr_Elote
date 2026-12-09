@@ -96,7 +96,7 @@ Otros ajustes (todos opcionales, prefijo `connector.gmail.`; también se acepta 
 | Clave | Por defecto | Descripción |
 |---|---|---|
 | `clientSecretsPath` | `<datos>/gmail/client_secret.json` | Archivo descargado de Google Cloud. |
-| `senders` | `nequi.com.co,bancolombia.com.co` | Dominios/direcciones permitidas. Filtro local de la sincronización incremental (el cuerpo de otros remitentes no se descarga). |
+| `senders` | `nequi.com.co,bancolombia.com.co,notificacionesbancolombia.com` | Dominios/direcciones permitidas. Filtro local de la sincronización incremental (el cuerpo de otros remitentes no se descarga). |
 | `query` | `from:(<senders con OR>) newer_than:2d` | Búsqueda de Gmail para la sincronización inicial y la resincronización. |
 | `pollSeconds` | `60` | Intervalo de sondeo (mínimo 5). |
 | `initialMax` | `50` | Máximo de correos en la sincronización inicial. |

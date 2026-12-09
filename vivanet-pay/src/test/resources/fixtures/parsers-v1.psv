@@ -59,7 +59,8 @@ bc-005|GMAIL|alertas@bancolombia.com.co|Alertas|Realizaste una transferencia por
 bc-006|GMAIL|alertas@bancolombia.com.co|Alertas|Compra por $50.000 en TIENDA. Se debitó de tu cuenta|none
 bc-007|GMAIL|alertas@bancolombia.com.co|Alertas|Código de seguridad 998877 para tu transacción|none
 bc-008|GMAIL|alertas@bancolombia-seguro.co|Bancolombia|Bancolombia le informa que recibió una transferencia por $50.000 de JUAN PEREZ en su cuenta|low:50000
-bc-009|GMAIL|Bancolombia <alertas@bancolombia.com.co>|Alertas|Bancolombia le informa que recibió una transferencia por $50,000 de JUAN PEREZ en su cuenta|low:50000
+bc-009|GMAIL|Bancolombia <alertas@bancolombia.com.co>|Alertas|Bancolombia le informa que recibió una transferencia por $50,000 de JUAN PEREZ en su cuenta|ok:bancolombia-email-v1:50000:JUAN PEREZ:
+bc-009b|GMAIL|Alertas y Notificaciones <alertasynotificaciones@an.notificacionesbancolombia.com>|Alertas y Notificaciones|Bancolombia: Recibiste una transferencia por $1,250,000.00 de ANA RUIZ en tu cuenta **4896, el 08/12/2026 a las 20:20.|ok:bancolombia-email-v1:1250000:ANA RUIZ:
 bc-010|GMAIL|alertas@bancolombia.com.co|Promo|Aprovecha tu nuevo crédito de libre inversión|none
 # --- Otras fuentes ---
 ot-001|ANDROID_OTHER|com.daviplata||JUAN te envió $50.000|none

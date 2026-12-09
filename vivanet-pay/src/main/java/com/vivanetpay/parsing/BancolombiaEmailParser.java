@@ -14,7 +14,8 @@ import java.util.Set;
 public final class BancolombiaEmailParser extends AbstractTemplateParser {
     public static final String ID = "bancolombia-email-v1";
     public static final String VERSION = "1.0.0";
-    public static final Set<String> DEFAULT_DOMAINS = Set.of("bancolombia.com.co", "bancolombia.com");
+    public static final Set<String> DEFAULT_DOMAINS = Set.of("bancolombia.com.co", "bancolombia.com",
+            "notificacionesbancolombia.com");
 
     private static final String KIND = "(?:una?\\s+)?(?:transferencia|abono|pago|consignacion|giro)\\s+(?:recibid[oa]\\s+)?";
     private static final String BY = "(?:por\\s+(?:valor\\s+de\\s+)?|de\\s+(?:valor\\s+)?)?";
@@ -68,6 +69,12 @@ public final class BancolombiaEmailParser extends AbstractTemplateParser {
         return event.source() == EventSource.GMAIL
                 && (EmailParserSupport.domainAllowed(EmailParserSupport.senderDomain(event), allowedDomains)
                 || fold(joinText(event) + " " + (event.sender() == null ? "" : event.sender())).contains("bancolombia"));
+    }
+
+    /** Las alertas de Bancolombia escriben «$44,000» (coma de miles). */
+    @Override
+    protected boolean commaThousands() {
+        return true;
     }
 
     @Override

@@ -77,6 +77,17 @@ abstract class AbstractTemplateParser implements VersionedParser {
         return false;
     }
 
+    /**
+     * Si true, la entidad escribe los miles con coma (estilo «$44,000» o «$1,250,000.00»): ese formato exacto no se
+     * considera ambiguo. Solo para entidades cuyas plantillas usan siempre ese estilo.
+     */
+    protected boolean commaThousands() {
+        return false;
+    }
+
+    private static final java.util.regex.Pattern COMMA_GROUPED =
+            java.util.regex.Pattern.compile("\\d{1,3}(?:,\\d{3})+(?:\\.00?)?");
+
     /** Si true, enlaces en el texto bajan la confianza. */
     protected boolean checkLinks() {
         return false;
@@ -129,7 +140,7 @@ abstract class AbstractTemplateParser implements VersionedParser {
         long amount = negative ? -pesos.get() : pesos.get();
         if (amount <= 0) {
             notes.add("importe no positivo: no se contabiliza");
-        } else if (isAmbiguous(numeric)) {
+        } else if (isAmbiguous(numeric) && !(commaThousands() && COMMA_GROUPED.matcher(numeric).matches())) {
             confidence = Math.min(confidence, CONF_LOW);
             notes.add("formato de importe ambiguo ('" + numeric + "'): requiere revisión");
         }

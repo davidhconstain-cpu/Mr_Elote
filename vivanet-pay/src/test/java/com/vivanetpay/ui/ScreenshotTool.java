@@ -64,7 +64,9 @@ public class ScreenshotTool extends Application {
         Theme.apply(scene);
         stage.setScene(scene);
         stage.show();
-        w.banner("Aviso de ejemplo: el conector Gmail requiere autorización.");
+        if (Boolean.getBoolean("shots.banner")) {
+            w.banner("Aviso de ejemplo: el conector Gmail requiere autorización.");
+        }
         List<String[]> jobs = new java.util.ArrayList<>();
         for (boolean dark : new boolean[]{false, true}) {
             for (String id : IDS) {

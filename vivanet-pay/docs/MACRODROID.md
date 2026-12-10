@@ -79,6 +79,17 @@ no se confunden, y un reintento del mismo aviso no se cuenta dos veces. Si ya la
 3. Seleccione **solo la app Nequi**. (No elija "todas las apps": Vivanet Pay solo acepta avisos de Nequi.)
 4. Contenido del texto: **Cualquiera** (Vivanet Pay se encarga de reconocer los pagos).
 
+Avisos de Nequi que se reconocen (desde la versión 0.1.16):
+
+| Aviso | Ejemplo | Resultado |
+|---|---|---|
+| Envío entre cuentas Nequi | *JACOBO GONZALEZ te envió $45.000* | Confirmado, con nombre |
+| Llave Bre-B | *Te enviaron plata por Bre-B: $52.000* | Confirmado, sin nombre |
+| Nequi Negocios | *Tu negocio MR ELOTE recibió $55.000 de PEDRO LOPEZ* | Confirmado, con nombre si viene |
+
+- MacroDroid solo existe en **Android**. La sesión de Nequi del negocio debe estar abierta en ese celular; un iPhone no puede enviar avisos (esos pagos llegan solo por Gmail).
+- Si un aviso llega como **SMS** y no como notificación de la app, esta macro no lo ve.
+
 ### Acciones (en este orden)
 
 5. **+ Acción → Conectividad → Solicitud HTTP** (HTTP Request) y configure:

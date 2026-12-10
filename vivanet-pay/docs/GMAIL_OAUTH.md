@@ -1,8 +1,9 @@
 # Conector Gmail: credenciales de Google y autorización
 
 Vivanet Pay lee correos bancarios con la API de Gmail usando OAuth 2.0 de "aplicación instalada" (PKCE + redirección
-a `127.0.0.1` en un puerto aleatorio). Pide un único permiso: `https://www.googleapis.com/auth/gmail.readonly`
-(solo lectura; la app no puede enviar, borrar ni modificar correos).
+a `127.0.0.1` en un puerto aleatorio). El lector de pagos pide un único permiso: `https://www.googleapis.com/auth/gmail.readonly`
+(solo lectura). El resumen diario al dueño usa una autorización aparte con `https://www.googleapis.com/auth/gmail.send`
+(solo envío, guardada por separado). La app nunca borra ni modifica correos.
 
 Para hablar con Google la app necesita un **archivo de credenciales** (`client_secret.json`, cliente OAuth tipo
 "App de escritorio"). Es del **producto**, no de cada usuario: el proveedor lo crea una sola vez y lo distribuye con el

@@ -31,7 +31,7 @@ mvn javafx:run                                  # requiere com.vivanetpay.ui.Mai
 | `security` | `SecretStore`; `WindowsSecretStore` (DPAPI vía PowerShell, Windows), `FileSecretStore` (archivo con permisos POSIX 600, sin cifrar: solo desarrollo/Linux), `InMemorySecretStore` (pruebas); `SecretStores` elige según el SO | agente seguridad |
 | `reporting` | `DashboardSummary`, `BankBreakdown`, `HistoryFilter`, `HistoryRow`, `CsvExporter` (CSV con `;`), `XlsxExporter` (Excel .xlsx sin dependencias) | agente UI/reportes |
 | `observability` | `Redactor`, conversores Logback `%rmsg`/`%rex`, `Correlation` (MDC `cid`) | núcleo |
-| `licensing` | `LicenseService` (prueba 14 días, reloj retrocedido ⇒ `SOSPECHOSO`) | núcleo |
+| `licensing` | `LicenseService` (prueba 30 días, códigos firmados Ed25519, reloj retrocedido ⇒ `SOSPECHOSO`) | núcleo |
 | `app` | `AppConfig`, `AppContext` (composición manual), `Bootstrap`, `HeadlessMain` | núcleo |
 | `ui` | `MainApp` JavaFX, bandeja, pantallas | **agente UI** |
 

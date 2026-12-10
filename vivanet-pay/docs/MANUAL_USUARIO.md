@@ -31,7 +31,7 @@ Por eso, antes de entregar un producto por un pago, confirme siempre el dinero e
 3. Si Windows muestra un aviso de **SmartScreen** ("Windows protegió su PC"), confirme que el instalador viene del proveedor antes de continuar.
 4. Abra Vivanet Pay desde el menú Inicio o el acceso directo.
 
-La primera vez que abre la aplicación, comienza una **prueba gratuita de 14 días**, sin tarjeta ni medio de pago. En **Diagnóstico** aparece cuántos días faltan y hasta qué fecha dura. Cuando la prueba vence, la aplicación muestra un aviso en pantalla. Para activar la licencia, comuníquese con el proveedor.
+La primera vez que abre la aplicación, comienza una **prueba gratuita de 30 días**, sin tarjeta ni medio de pago. En **Licencia** aparece cuántos días faltan y hasta qué fecha dura. Para activar la licencia, vea la sección 4.8.
 
 Sus datos (la base de datos, los registros y los respaldos) se guardan en `%APPDATA%\VivanetPay`, fuera de la carpeta del programa. Actualizar o desinstalar Vivanet Pay **no borra** esos datos.
 
@@ -299,15 +299,15 @@ El banco cambió el formato del aviso, o no es uno de los que Vivanet Pay recono
 **Aparece la alerta "la conexión de [fuente] está desconectada".**
 Vivanet Pay avisa por voz y en pantalla. Siga la tabla de la sección 4.4.
 
-**Pasó la prueba de 14 días.**
-Vivanet Pay muestra un aviso. Comuníquese con el proveedor para activar la licencia.
+**Pasó la prueba de 30 días.**
+Vivanet Pay detiene la captura de pagos nuevos. Copie el código de equipo en **Licencia**, envíeselo al proveedor y pegue el código de activación que le devuelve (sección 4.8).
 
 ---
 
 ## 10. Privacidad y seguridad
 
 - Vivanet Pay **nunca pide** la clave de Nequi, el PIN, ni la contraseña de Gmail o del banco. Si alguien le pide esos datos en nombre de Vivanet Pay, no los entregue y avise al proveedor.
-- Para Gmail, la autorización se hace en la **página de Google**. El permiso que se pide es **solo de lectura**: Vivanet Pay no puede enviar, borrar ni modificar correos. Además, solo procesa los correos de los remitentes configurados.
+- Para Gmail, la autorización se hace en la **página de Google**. El permiso para leer pagos es **solo de lectura**. Si activa el resumen diario, se pide aparte un permiso **solo de envío** para mandar ese correo; Vivanet Pay nunca borra ni modifica correos. Además, solo procesa los correos de los remitentes configurados.
 - El **secreto del celular** (el que se muestra en **Conectores → Android**) es como una contraseña. No lo envíe por WhatsApp. Si cree que alguien lo vio, pulse **Rotar secreto** (el anterior sigue valiendo unos minutos) o **Revocar secreto** (deja de funcionar al instante).
 - Los registros (logs) ocultan tokens, claves y correos. El paquete de diagnóstico no incluye la base de datos.
 - Si cambia de equipo o pierde el celular, revise **Conectores** y revoque el acceso correspondiente.

@@ -21,7 +21,12 @@ public final class NequiPushParser extends AbstractTemplateParser {
             Template.of("nombre-te-envio", NAME_BEFORE + VERB + AMT),
             Template.of("recibiste-de-nombre", "recibiste\\s+(?:un\\s+(?:pago|giro|envio)\\s+(?:por\\s+|de\\s+)?)?" + AMT
                     + "\\s+de\\s+(?<name>" + NAME_CHARS + ")" + NAME_END),
-            Template.of("te-enviaron", "te\\s+enviaron\\s+(?:por\\s+)?" + AMT));
+            Template.of("te-enviaron", "te\\s+enviaron\\s+(?:por\\s+)?" + AMT),
+            // Nequi Negocios: «Nequi: Tu negocio MR ELOTE recibió $55.000 de NOMBRE»
+            Template.of("tu-negocio-recibio-de-nombre", "tu\\s+negocio\\s+[^\\n]{1,60}?\\s+recibio\\s+(?:un\\s+pago\\s+(?:de|por)\\s+)?"
+                    + AMT + "\\s+de\\s+(?<name>" + NAME_CHARS + ")" + NAME_END),
+            Template.of("tu-negocio-recibio", "tu\\s+negocio\\s+[^\\n]{1,60}?\\s+recibio\\s+(?:un\\s+pago\\s+(?:de|por)\\s+)?"
+                    + AMT));
 
     private static final List<Reject> REJECTS = List.of(
             Reject.of("\\b(?:enviaste|pagaste|retiraste|recargaste|transferiste|compraste|sacaste|giraste)\\b", "movimiento propio"),

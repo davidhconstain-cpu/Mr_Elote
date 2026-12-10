@@ -16,6 +16,10 @@ nq-012|ANDROID_NEQUI||Nequi|Ricardo Mora te envió 50.000 pesos a tu Nequi|ok:ne
 nq-013|ANDROID_NEQUI|com.nequi.MobileApp||Recibiste $ 1.000.000,00 de LAURA CAMILA|ok:nequi-android-v1:1000000:LAURA CAMILA:
 nq-014|ANDROID_NEQUI|com.nequi.MobileApp||¡Te llegó plata!\nMiguel Ángel Torres te envió $200.000\nDisponible: nada|ok:nequi-android-v1:200000:Miguel Ángel Torres:
 nq-015|ANDROID_NEQUI|com.nequi.MobileApp||Recibiste $50.000 de JUAN. Comprobante 4455667|ok:nequi-android-v1:50000:JUAN:4455667
+nq-016|ANDROID_NEQUI|com.nequi.MobileApp|Envío|Envío\nJACOBO GONZALEZ te envió 45000, ¡lo mejor!|ok:nequi-android-v1:45000:JACOBO GONZALEZ:
+nq-017|ANDROID_NEQUI|com.nequi.MobileApp|Te enviaron plata por Bre-B|Te enviaron plata por Bre-B\nTe enviaron $52.000. Entra a tu app y revisa tu saldo.|ok:nequi-android-v1:52000::
+nq-018|ANDROID_NEQUI|com.nequi.MobileApp||Nequi: Tu negocio MR ELOTE recibió $55.000|ok:nequi-android-v1:55000::
+nq-019|ANDROID_NEQUI|com.nequi.MobileApp||Nequi: Tu negocio MR ELOTE recibió $55.000 de ANA RUIZ.|ok:nequi-android-v1:55000:ANA RUIZ:
 # --- Nequi push: descartados ---
 nq-020|ANDROID_NEQUI|com.nequi.MobileApp||Enviaste $50.000 a JUAN PEREZ|none
 nq-021|ANDROID_NEQUI|com.nequi.MobileApp||Pagaste $12.000 en TIENDA D1|none

@@ -151,16 +151,19 @@ public final class ConnectorsScreen implements Screen {
                     return;
                 }
                 auth.setDisable(true);
-                Ui.info("Autorización de " + vm.name(), "Se abrirá el navegador. Inicia sesión y concede el permiso de "
-                        + "solo lectura. Esta ventana se actualizará cuando termine.");
+                Ui.info("Autorización de " + vm.name(), "Se abrirá el navegador. Inicia sesión con el Gmail del negocio y concede "
+                        + "el permiso de solo lectura. Si el navegador no se abre, en la ventana «Autorizar con Google» "
+                        + "pulsa «Copiar enlace» y pégalo en Chrome.");
                 Background.run(() -> {
                     a.authorize();
                     return Boolean.TRUE;
                 }, ok -> {
+                    com.vivanetpay.ui.OAuthLinkDialog.close();
                     Ui.info("Autorización", vm.name() + " quedó autorizado.");
                     refresh();
                     ctx.shell.onPreferencesChanged();
                 }, err -> {
+                    com.vivanetpay.ui.OAuthLinkDialog.close();
                     auth.setDisable(false);
                     Ui.error("No se pudo autorizar " + vm.name(), Ui.describe(err));
                     refresh();

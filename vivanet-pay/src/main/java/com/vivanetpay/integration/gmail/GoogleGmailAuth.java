@@ -130,7 +130,7 @@ public final class GoogleGmailAuth implements GmailAuth {
         });
         Credential credential;
         try {
-            Future<Credential> f = ex.submit(() -> new AuthorizationCodeInstalledApp(flow, receiver).authorize(USER_ID));
+            Future<Credential> f = ex.submit(() -> new AuthorizationCodeInstalledApp(flow, receiver, new OAuthBrowser()).authorize(USER_ID));
             credential = f.get(AUTH_TIMEOUT_MINUTES, TimeUnit.MINUTES);
         } catch (TimeoutException e) {
             throw new GmailAuthException("La autorización no se completó a tiempo. Inténtalo de nuevo.");

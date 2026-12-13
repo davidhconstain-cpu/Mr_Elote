@@ -73,6 +73,7 @@ public class MainApp extends Application implements UiContext.Shell {
         loading.setWrapText(true);
         loading.setAccessibleRole(AccessibleRole.TEXT);
         Theme.followSystem();
+        OAuthLinkDialog.install();
         Scene scene = new Scene(new StackPane(loading), 1100, 720);
         Theme.apply(scene);
         primary.setScene(scene);

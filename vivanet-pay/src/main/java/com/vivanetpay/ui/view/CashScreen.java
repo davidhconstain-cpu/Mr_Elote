@@ -316,7 +316,8 @@ public final class CashScreen implements Screen {
         }
         authBtn.setDisable(true);
         summaryMsg.setText(authorized ? "Quitando autorización…" : "Se abrió el navegador: entra con el Gmail del "
-                + "negocio y acepta «Enviar correo electrónico en tu nombre». Tienes 5 minutos.");
+                + "negocio y acepta «Enviar correo electrónico en tu nombre». Tienes 5 minutos. Si no se abrió, usa "
+                + "«Copiar enlace» en la ventana «Autorizar con Google».");
         Background.run(() -> {
             if (authorized) {
                 ctx.app.summaryMailer().revoke();
@@ -325,10 +326,12 @@ public final class CashScreen implements Screen {
             }
             return ctx.app.summaryMailer().isAuthorized();
         }, ok -> {
+            com.vivanetpay.ui.OAuthLinkDialog.close();
             authBtn.setDisable(false);
             showAuth(ok);
             summaryMsg.setText(ok ? "✔ Envío autorizado. Pulsa «Enviar ahora» para probar." : "Autorización quitada.");
         }, e -> {
+            com.vivanetpay.ui.OAuthLinkDialog.close();
             authBtn.setDisable(false);
             summaryMsg.setText("✖ " + Ui.describe(e));
         });

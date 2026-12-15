@@ -50,6 +50,9 @@ class GmailOAuthSupportTest {
 
         factory.deleteAll();
         assertThat(secrets.map).isEmpty();
+        // la copia en memoria también se vacía: «Autorizar» no puede reutilizar el token viejo
+        assertThat(store.get("vivanet")).isNull();
+        assertThat(factory.<StoredCredential>getDataStore("StoredCredential").get("vivanet")).isNull();
     }
 
     @Test

@@ -122,6 +122,9 @@ public final class GoogleGmailAuth implements GmailAuth {
 
     private Credential authorizeCredential() throws IOException {
         AuthorizationCodeFlow flow = flow();
+        // Pulsar «Autorizar» siempre abre Google: se descartan tokens viejos (de otra cuenta, vencidos o sin
+        // refresh_token). Si no, la librería devolvía el token guardado sin abrir el navegador y Google lo rechazaba.
+        dataStore.deleteAll();
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().setHost("127.0.0.1").setPort(-1).build();
         ExecutorService ex = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "gmail-oauth");
@@ -130,7 +133,7 @@ public final class GoogleGmailAuth implements GmailAuth {
         });
         Credential credential;
         try {
-            Future<Credential> f = ex.submit(() -> new AuthorizationCodeInstalledApp(flow, receiver, new OAuthBrowser()).authorize(USER_ID));
+            Future<Credential> f = ex.submit(() -> new ConsentInstalledApp(flow, receiver).authorize(USER_ID));
             credential = f.get(AUTH_TIMEOUT_MINUTES, TimeUnit.MINUTES);
         } catch (TimeoutException e) {
             throw new GmailAuthException("La autorización no se completó a tiempo. Inténtalo de nuevo.");
@@ -193,6 +196,23 @@ public final class GoogleGmailAuth implements GmailAuth {
         }
         if (remoteFailure != null) {
             throw remoteFailure;
+        }
+    }
+
+    /**
+     * Pide a Google la pantalla de permisos siempre ({@code prompt=consent}) para que entregue un refresh_token
+     * nuevo aunque esa cuenta ya hubiera autorizado antes; sin él la conexión se cae al vencer el primer token.
+     */
+    static final class ConsentInstalledApp extends AuthorizationCodeInstalledApp {
+        ConsentInstalledApp(AuthorizationCodeFlow flow, LocalServerReceiver receiver) {
+            super(flow, receiver, new OAuthBrowser());
+        }
+
+        @Override
+        protected void onAuthorization(com.google.api.client.auth.oauth2.AuthorizationCodeRequestUrl url)
+                throws IOException {
+            url.set("prompt", "consent select_account");
+            super.onAuthorization(url);
         }
     }
 }

@@ -65,6 +65,13 @@ public final class SecretStoreDataStoreFactory extends AbstractDataStoreFactory 
 
     /** Borra todos los datastores conocidos (revocación). */
     public void deleteAll() {
+        // También se vacía la copia en memoria: el datastore queda en caché en la fábrica y, si solo se borraba el
+        // secreto, la app seguía viendo el token viejo hasta reiniciar.
+        try {
+            getDataStore("StoredCredential").clear();
+        } catch (IOException e) {
+            // el borrado del secreto de abajo basta para el próximo arranque
+        }
         secrets.delete(keyFor("StoredCredential"));
     }
 

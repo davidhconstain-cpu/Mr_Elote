@@ -186,6 +186,11 @@ public final class AnnouncementQueue implements VoiceService {
         try {
             if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
                 executor.shutdownNow();
+                // esperar a la tarea en curso: si sigue escribiendo en la base después de cerrar, Windows deja el
+                // archivo bloqueado (y una restauración o una prueba no lo pueden borrar)
+                if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                    log.warn("Una tarea no terminó al cerrar");
+                }
             }
         } catch (InterruptedException e) {
             executor.shutdownNow();

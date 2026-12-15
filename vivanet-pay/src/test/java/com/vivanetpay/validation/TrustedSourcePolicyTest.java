@@ -65,7 +65,7 @@ class TrustedSourcePolicyTest {
         IngestionResult r = ingest(android("a-1", "JUAN PÉREZ te envió $50.000", "com.nequi.MobileApp", true));
         assertThat(r.status()).isEqualTo(EventStatus.VALIDADO_POR_FUENTE);
         assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
-        assertThat(app.speech.spoken()).containsExactly("Pago recibido por 50.000 pesos desde Nequi.");
+        assertThat(app.speech.spoken()).containsExactly("Pago recibido por cincuenta mil pesos desde Nequi.");
         assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(50_000L);
         assertThat(app.ctx.dashboardService().today().unconfirmedTotal()).isZero();
 
@@ -106,7 +106,7 @@ class TrustedSourcePolicyTest {
         assertThat(app.ctx.validationRepository().findByEvent(r.eventId()))
                 .anySatisfy(v -> assertThat(v.rule()).isEqualTo("POLITICA:" + TrustedSourceValidationPolicy.RULE_GMAIL));
         assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
-        assertThat(app.speech.spoken()).containsExactly("Pago recibido por 50.000 pesos desde Nequi.");
+        assertThat(app.speech.spoken()).containsExactly("Pago recibido por cincuenta mil pesos desde Nequi.");
     }
 
     @Test
@@ -206,7 +206,7 @@ class TrustedSourcePolicyTest {
         assertThat(app.ctx.reviewService().pending(10)).isEmpty();
         assertThat(app.ctx.dashboardService().today().confirmedTotal()).isEqualTo(50_000L);
         assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
-        assertThat(app.speech.spoken()).containsExactly("Pago recibido por 50.000 pesos desde Nequi.");
+        assertThat(app.speech.spoken()).containsExactly("Pago recibido por cincuenta mil pesos desde Nequi.");
 
         // Re-entrega del mismo correo: duplicado exacto, tampoco a revisión.
         assertThat(ingest(gmail("g-1", NEQUI_MAIL, "Nequi <no-responder@nequi.com.co>", AUTH_OK, false)).status())

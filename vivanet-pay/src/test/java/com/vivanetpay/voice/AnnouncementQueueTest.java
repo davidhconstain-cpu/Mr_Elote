@@ -81,16 +81,16 @@ class AnnouncementQueueTest {
     void mensajesSegunIdd93() {
         VoiceSettings s = VoiceSettings.defaults();
         assertThat(AnnouncementMessages.build(posible(1, 125_000), s))
-                .isEqualTo("Nueva notificación de Nequi por 125.000 pesos. Verifica el pago.");
+                .isEqualTo("Nueva notificación de Nequi por ciento veinticinco mil pesos. Verifica el pago.");
         var confirmed = new AnnouncementRequest(1L, 1L, AnnouncementKind.PAGO_CONFIRMADO, EventStatus.VALIDADO_POR_FUENTE,
                 "Nequi", 125_000L, "Ana", null, false, null, null);
-        assertThat(AnnouncementMessages.build(confirmed, s)).isEqualTo("Pago recibido por 125.000 pesos desde Nequi.");
+        assertThat(AnnouncementMessages.build(confirmed, s)).isEqualTo("Pago recibido por ciento veinticinco mil pesos desde Nequi.");
         assertThat(AnnouncementMessages.build(confirmed, new VoiceSettings(true, 80, 0, null, true)))
-                .isEqualTo("Pago recibido de Ana por 125.000 pesos desde Nequi.");
+                .isEqualTo("Pago recibido de Ana por ciento veinticinco mil pesos desde Nequi.");
         var real = new AnnouncementRequest(1L, 1L, AnnouncementKind.PAGO_CONFIRMADO, EventStatus.VALIDADO_POR_FUENTE,
                 "Nequi", 1_000L, "SEBASTIAN QUINTERO", null, false, null, null);
         assertThat(AnnouncementMessages.build(real, new VoiceSettings(true, 80, 0, null, true)))
-                .isEqualTo("Pago recibido de Sebastian Quintero por 1.000 pesos desde Nequi.");
+                .isEqualTo("Pago recibido de Sebastian Quintero por mil pesos desde Nequi.");
         assertThat(AnnouncementMessages.speakableName("JOSÉ <b>ÑUÑEZ</b> 123")).isEqualTo("José B Ñuñez B");
         assertThat(AnnouncementMessages.speakableName("1234 $$")).isNull();
         assertThat(AnnouncementMessages.speakableName("A".repeat(60))).hasSize(AnnouncementMessages.MAX_NAME);

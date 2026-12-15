@@ -128,7 +128,7 @@ class EndToEndSmokeTest {
         // anuncio de posible pago, nunca "pago recibido"
         ctx.voiceService().awaitIdle(Duration.ofSeconds(5));
         assertThat(speech.spoken()).singleElement().satisfies(t -> {
-            assertThat(t).contains("Verifica el pago").contains("50.000");
+            assertThat(t).contains("Verifica el pago").contains("cincuenta mil pesos");
             assertThat(t).doesNotContain("Pago recibido");
         });
 

@@ -335,7 +335,7 @@ Vivanet Pay trabaja en pesos enteros, como `$125.000`. Un aviso con centavos no 
 
 **¿Puedo cambiar la voz o el remitente en el anuncio?**
 Sí, en la pantalla **Voz**:
-- **Decir el nombre de quien paga**: viene activado ("Pago recibido de Ana Pérez por 50.000 pesos desde Nequi."). Desactívelo si no quiere que los clientes escuchen los nombres.
+- **Decir el nombre de quien paga**: viene activado ("Pago recibido de Ana Pérez por cincuenta mil pesos desde Nequi."). Desactívelo si no quiere que los clientes escuchen los nombres.
 - **Voz**: elija entre las voces instaladas en Windows y pulse **Probar voz**. *Automática* usa una voz en español, de preferencia de Colombia. Para tener más voces: Configuración de Windows → Hora e idioma → Idioma y región → Español → Opciones → Voz.
 - **Volumen** y **velocidad**.
 

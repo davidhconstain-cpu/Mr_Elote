@@ -175,10 +175,10 @@ class QaPolicyInvariantsTest {
         app = TestApp.create(dir, Map.of("policy.automaticValidation", "false", "policy.announceOnManualValidation", "true"));
         long id = app.ctx.ingestionService().ingest(app.nequi("v-1", "Ana te envió $125.000")).eventId();
         app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5));
-        assertThat(app.speech.spoken()).containsExactly("Nueva notificación de Nequi por 125.000 pesos. Verifica el pago.");
+        assertThat(app.speech.spoken()).containsExactly("Nueva notificación de Nequi por ciento veinticinco mil pesos. Verifica el pago.");
         app.ctx.reviewService().validate(id, "dueño", null);
         assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
-        assertThat(app.speech.spoken()).last().isEqualTo("Pago recibido por 125.000 pesos desde Nequi.");
+        assertThat(app.speech.spoken()).last().isEqualTo("Pago recibido por ciento veinticinco mil pesos desde Nequi.");
     }
 
     // ----------------------------------------------------------------- RN-008

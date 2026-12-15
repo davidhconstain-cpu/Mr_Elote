@@ -34,7 +34,7 @@ class PlatformIntegrationTest {
 
     @Test
     void powerShellTextHandlesAccentsAndClampsValues() {
-        String t = "Pago recibido por 125.000 pesos desde Bancolombia. ñ á é";
+        String t = "Pago recibido por ciento veinticinco mil pesos desde Bancolombia. ñ á é";
         String[] p = PowerShellText.speakCommand(t, 500, -99, null).split("\\|", -1);
         assertThat(p[1]).isEqualTo("100");
         assertThat(p[2]).isEqualTo("-10");
@@ -104,7 +104,7 @@ class PlatformIntegrationTest {
     void windowsSpeechEngineSpeaks() throws Exception {
         try (WindowsSpeechEngine e = new WindowsSpeechEngine()) {
             try {
-                e.speak("Prueba de voz. Pago recibido por 125.000 pesos.", VoiceSettings.defaults());
+                e.speak("Prueba de voz. Pago recibido por ciento veinticinco mil pesos.", VoiceSettings.defaults());
             } catch (Exception ex) {
                 // Las máquinas de CI no tienen tarjeta de sonido: el motor arrancó y respondió,
                 // pero Windows no encontró dispositivo de audio. Eso no es un fallo de la app.

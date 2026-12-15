@@ -115,7 +115,7 @@ class IngestionServiceTest {
     void politicaConservadoraAnunciaSoloPosiblePago() throws Exception {
         app.ctx.ingestionService().ingest(app.nequi("v-1", "Ana te envió $125.000"));
         assertThat(app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5))).isTrue();
-        assertThat(app.speech.spoken()).containsExactly("Nueva notificación de Nequi por 125.000 pesos. Verifica el pago.");
+        assertThat(app.speech.spoken()).containsExactly("Nueva notificación de Nequi por ciento veinticinco mil pesos. Verifica el pago.");
         var history = app.ctx.historyService().search(com.vivanetpay.reporting.HistoryFilter.all());
         assertThat(history).allSatisfy(row -> assertThat(row.status().isConfirmed()).isFalse());
     }

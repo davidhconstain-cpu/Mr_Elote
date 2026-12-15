@@ -54,7 +54,7 @@ class ReviewServiceTest {
                 });
         // con announceOnManualValidation=true se anuncia "pago confirmado" y pasa a ANUNCIADO
         app.ctx.voiceService().awaitIdle(Duration.ofSeconds(5));
-        assertThat(app.speech.spoken()).contains("Pago recibido por 70.000 pesos desde Nequi.");
+        assertThat(app.speech.spoken()).contains("Pago recibido por setenta mil pesos desde Nequi.");
         assertThat(app.ctx.eventRepository().findById(id).orElseThrow().status()).isEqualTo(EventStatus.ANUNCIADO);
         assertThat(app.ctx.reviewService().pending(10)).extracting(i -> i.row().eventId()).doesNotContain(id);
     }

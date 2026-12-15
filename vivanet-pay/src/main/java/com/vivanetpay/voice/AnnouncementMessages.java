@@ -1,7 +1,5 @@
 package com.vivanetpay.voice;
 
-import com.vivanetpay.domain.CopAmount;
-
 import java.util.Locale;
 
 /**
@@ -13,7 +11,7 @@ public final class AnnouncementMessages {
 
     public static String build(AnnouncementRequest r, VoiceSettings settings) {
         String entity = r.bank() != null ? r.bank() : "una entidad no identificada";
-        String amount = r.amount() != null ? CopAmount.group(r.amount()) + " pesos" : null;
+        String amount = r.amount() != null ? SpokenAmount.pesos(r.amount()) : null;
         String name = settings.includeSender() ? speakableName(r.sender()) : null;
         String sender = name != null ? " de " + name : "";
         return switch (r.kind()) {

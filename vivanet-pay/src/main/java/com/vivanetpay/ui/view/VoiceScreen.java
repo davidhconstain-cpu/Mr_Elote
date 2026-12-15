@@ -70,7 +70,7 @@ public final class VoiceScreen implements Screen {
         });
         voice.setOnAction(e -> save());
         includeSender.setOnAction(e -> save());
-        includeSender.setAccessibleHelp("Ejemplo: Pago recibido de Ana Pérez por 50.000 pesos desde Nequi");
+        includeSender.setAccessibleHelp("Ejemplo: Pago recibido de Ana Pérez por cincuenta mil pesos desde Nequi");
         mute.setOnAction(e -> {
             ctx.app.voiceService().setMuted(mute.isSelected());
             ctx.shell.onPreferencesChanged();
@@ -98,7 +98,7 @@ public final class VoiceScreen implements Screen {
             }
         });
         root.getChildren().addAll(Ui.title("Voz"), enabled, includeSender,
-                Ui.muted("Ejemplo: \"Pago recibido de Ana Pérez por 50.000 pesos desde Nequi.\" Desactívalo si no quieres "
+                Ui.muted("Ejemplo: \"Pago recibido de Ana Pérez por cincuenta mil pesos desde Nequi.\" Desactívalo si no quieres "
                         + "que los clientes escuchen los nombres."),
                 new Label("Voz:"), voice, voiceHint,
                 mute, volumeText, volume, rateText, rate, test, engine,

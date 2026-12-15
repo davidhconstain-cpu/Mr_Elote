@@ -14,6 +14,14 @@ public final class UiPreferences {
     /** Nombre exacto de la voz elegida; vacío = automática (español de Colombia si hay). */
     public static final String VOICE_NAME = "voice.name";
     public static final String VOICE_SENDER = "voice.includeSender";
+    /** Estilo de las frases (FORMAL, ALEGRE, PAISA, COSTENO). */
+    public static final String VOICE_STYLE = "voice.style";
+    /** Sonido de caja antes de los pagos confirmados. */
+    public static final String VOICE_CHIME = "voice.chime";
+    /** Voz de Azure elegida (p. ej. es-CO-SalomeNeural); vacío = voces de Windows. */
+    public static final String VOICE_CLOUD = "voice.cloudVoice";
+    /** Región del recurso de Azure Speech (p. ej. eastus). La clave va en el almacén seguro. */
+    public static final String VOICE_AZURE_REGION = "voice.azure.region";
 
     private final SettingsRepository repo;
 

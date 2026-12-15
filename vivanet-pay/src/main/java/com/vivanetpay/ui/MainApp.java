@@ -163,7 +163,20 @@ public class MainApp extends Application implements UiContext.Shell {
                 clamp(ctx.prefs.getInt(UiPreferences.VOICE_VOLUME, cur.volume()), 0, 100),
                 clamp(ctx.prefs.getInt(UiPreferences.VOICE_RATE, cur.rate()), -10, 10),
                 blankToNull(ctx.prefs.getString(UiPreferences.VOICE_NAME, cur.voiceName())),
-                ctx.prefs.getBoolean(UiPreferences.VOICE_SENDER, true)));
+                ctx.prefs.getBoolean(UiPreferences.VOICE_SENDER, true),
+                com.vivanetpay.voice.VoiceStyle.parse(ctx.prefs.getString(UiPreferences.VOICE_STYLE, "FORMAL")),
+                ctx.prefs.getBoolean(UiPreferences.VOICE_CHIME, false),
+                blankToNull(ctx.prefs.getString(UiPreferences.VOICE_CLOUD, ""))));
+        if (ctx.app.speechEngine() instanceof com.vivanetpay.voice.PersonalitySpeechEngine p) {
+            char[] secret = ctx.app.secretStore().get(com.vivanetpay.voice.AzureSpeechEngine.SECRET_KEY).orElse(null);
+            try {
+                p.azure().configure(ctx.prefs.getString(UiPreferences.VOICE_AZURE_REGION, ""), secret);
+            } finally {
+                if (secret != null) {
+                    java.util.Arrays.fill(secret, '\0');
+                }
+            }
+        }
     }
 
     private void startIpWatch() {

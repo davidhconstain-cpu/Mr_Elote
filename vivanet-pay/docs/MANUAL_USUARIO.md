@@ -116,6 +116,16 @@ Los posibles estados de un conector son:
 
 La pantalla también indica el motor de voz que usa el equipo.
 
+**Personalidad**
+
+- **Estilo**: *Formal* («Pago recibido por cuarenta mil pesos desde Nequi»), *Alegre* («¡Llegó plata! Cuarenta mil pesos de Juan por Nequi»), *Paisa* («¡Eso, pues! Juan te mandó…») o *Costeño* («¡Ajá, llegó la plata!…»). Las frases se van turnando para que no suene repetitivo, y desde $500.000 los estilos con personalidad celebran la venta grande.
+- **Sonido de caja registradora**: un «ding-ding» antes de cada pago confirmado.
+- Los posibles pagos (*Por verificar*) siempre se anuncian en tono neutro, sin sonido y con «Verifica el pago», en cualquier estilo.
+
+**Voces de Internet (Azure)**
+
+Voces de Microsoft que suenan como una persona: Salomé y Gonzalo (Colombia), Dalia y Jorge (México). Necesitan Internet y una clave de Azure; el plan gratuito trae 500.000 letras al mes, de sobra para un negocio. Si no hay Internet o Azure falla, el anuncio se dice con la voz de Windows. Cómo sacar la clave: [`VOZ_AZURE.md`](VOZ_AZURE.md).
+
 ### 4.6 Configuración
 
 - **Iniciar Vivanet Pay al iniciar sesión en Windows**: arranca la aplicación con Windows, minimizada en la bandeja.

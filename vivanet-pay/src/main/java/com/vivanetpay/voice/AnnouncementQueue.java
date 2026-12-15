@@ -107,7 +107,9 @@ public final class AnnouncementQueue implements VoiceService {
                 return;
             }
             try {
-                engine.speak(message, current);
+                // el sonido de caja solo acompaña pagos confirmados; un posible pago nunca celebra (RN-003)
+                engine.speak(message, request.kind() == AnnouncementKind.PAGO_CONFIRMADO ? current
+                        : current.withPersonality(current.style(), false, current.cloudVoice()));
                 notifyListeners(request, message, AnnouncementStatus.REPRODUCIDO, queuedAt, clock.instant(), null);
             } catch (SpeechEngine.SpeechException | RuntimeException e) {
                 log.warn("Fallo al reproducir anuncio: {}", e.getMessage());
@@ -156,7 +158,7 @@ public final class AnnouncementQueue implements VoiceService {
     public void testVoice() {
         executor.execute(() -> {
             try {
-                engine.speak("Prueba de voz de Vivanet Pay.", settings);
+                engine.speak(AnnouncementMessages.sample(settings), settings);
             } catch (SpeechEngine.SpeechException | RuntimeException e) {
                 log.warn("Prueba de voz falló: {}", e.getMessage());
             }

@@ -12,10 +12,13 @@ public final class SpeechEngines {
 
     /** {@link WindowsSpeechEngine} en Windows; {@link LoggingSpeechEngine} en cualquier otro sistema. */
     public static SpeechEngine create() {
+        SpeechEngine local;
         if (WindowsSpeechEngine.isWindows()) {
-            return new WindowsSpeechEngine();
+            local = new WindowsSpeechEngine();
+        } else {
+            log.info("Sistema no Windows: la voz solo se registra en log");
+            local = new LoggingSpeechEngine();
         }
-        log.info("Sistema no Windows: la voz solo se registra en log");
-        return new LoggingSpeechEngine();
+        return new PersonalitySpeechEngine(local, new AzureSpeechEngine());
     }
 }

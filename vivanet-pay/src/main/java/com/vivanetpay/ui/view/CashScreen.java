@@ -58,6 +58,10 @@ public final class CashScreen implements Screen {
     private final Button authBtn = new Button("Autorizar envío con Gmail");
     private final Label summaryMsg = Ui.text("");
     private final TextArea summaryText = new TextArea();
+    private final CheckBox autoClose = new CheckBox("Cerrar el turno automáticamente a las");
+    private final ComboBox<String> autoCloseHour = new ComboBox<>();
+    private final Label autoCloseMsg = Ui.muted("");
+    private boolean loadingAutoClose;
 
     public CashScreen(UiContext ctx) {
         this.ctx = ctx;
@@ -100,6 +104,16 @@ public final class CashScreen implements Screen {
             }
         });
 
+        // Cierre automático del turno
+        for (int h = 0; h <= 8; h++) {
+            autoCloseHour.getItems().add(String.format("%02d:00", h));
+            autoCloseHour.getItems().add(String.format("%02d:30", h));
+        }
+        autoCloseHour.setValue("03:00");
+        Ui.named(autoCloseHour, "Hora del cierre automático");
+        autoClose.setOnAction(e -> saveAutoClose());
+        autoCloseHour.setOnAction(e -> saveAutoClose());
+
         // Resumen diario
         business.setPromptText("Nombre del negocio (aparece en el resumen)");
         business.setPrefColumnCount(26);
@@ -130,6 +144,7 @@ public final class CashScreen implements Screen {
         VBox shiftCard = Ui.card("card-neutral", shiftTitle, shiftTotals, shiftBanks);
         VBox content = new VBox(10, Ui.title("Caja"),
                 Ui.heading("Turno actual"), shiftCard, openBox, closeBox, shiftMsg, closeResult,
+                new HBox(8, autoClose, autoCloseHour), autoCloseMsg,
                 Ui.heading("Últimos cierres"), Ui.muted("Selecciona uno para ver el detalle y copiarlo."), history,
                 Ui.heading("Resumen diario al dueño"),
                 Ui.muted("Cada día a la hora elegida se envía un correo con lo recibido, los cierres de caja y lo que "
@@ -159,14 +174,15 @@ public final class CashScreen implements Screen {
     }
 
     private record Snapshot(Optional<CashShiftService.LiveShift> live, List<CashShift> recent,
-                            DailySummaryScheduler.Config config, boolean authorized) {
+                            DailySummaryScheduler.Config config, boolean authorized,
+                            com.vivanetpay.cash.CashAutoClose.Config autoCloseConfig) {
     }
 
     @Override
     public void refresh() {
         Background.run(() -> new Snapshot(ctx.app.cashShiftService().live(),
                         ctx.app.cashShiftService().recentClosed(30), ctx.app.dailySummaryScheduler().config(),
-                        ctx.app.summaryMailer().isAuthorized()),
+                        ctx.app.summaryMailer().isAuthorized(), ctx.app.cashAutoClose().config()),
                 this::show, e -> shiftMsg.setText("No se pudo leer la caja: " + Ui.describe(e)));
     }
 
@@ -210,6 +226,16 @@ public final class CashScreen implements Screen {
             }
             hour.setValue(t);
             enabled.setSelected(s.config().enabled());
+            loadingAutoClose = true;
+            String at = String.format("%02d:%02d", s.autoCloseConfig().time().getHour(),
+                    s.autoCloseConfig().time().getMinute());
+            if (!autoCloseHour.getItems().contains(at)) {
+                autoCloseHour.getItems().add(at);
+            }
+            autoCloseHour.setValue(at);
+            autoClose.setSelected(s.autoCloseConfig().enabled());
+            loadingAutoClose = false;
+            autoCloseMsg.setText(autoCloseText(s.autoCloseConfig().enabled(), at));
         }
         showAuth(s.authorized());
     }
@@ -335,6 +361,25 @@ public final class CashScreen implements Screen {
             authBtn.setDisable(false);
             summaryMsg.setText("✖ " + Ui.describe(e));
         });
+    }
+
+    private static String autoCloseText(boolean on, String at) {
+        return on ? "Si a las " + at + " sigue abierto un turno, se cierra solo (sin cuadre del cajero) y queda en "
+                + "Últimos cierres." : "El turno solo se cierra cuando alguien pulsa «Cerrar turno».";
+    }
+
+    private void saveAutoClose() {
+        if (loadingAutoClose || autoCloseHour.getValue() == null) {
+            return;
+        }
+        boolean on = autoClose.isSelected();
+        String at = autoCloseHour.getValue();
+        LocalTime time = LocalTime.parse(at);
+        Background.run(() -> {
+            ctx.app.cashAutoClose().save(on, time);
+            return Boolean.TRUE;
+        }, ok -> autoCloseMsg.setText("Guardado. " + autoCloseText(on, at)),
+                e -> autoCloseMsg.setText("✖ No se pudo guardar: " + Ui.describe(e)));
     }
 
     private void viewSummary() {

@@ -88,6 +88,7 @@ public final class AppContext implements AutoCloseable {
     private final com.vivanetpay.cash.CashShiftService cashShiftService;
     private final com.vivanetpay.summary.DailySummaryService dailySummaryService;
     private final com.vivanetpay.summary.DailySummaryScheduler dailySummaryScheduler;
+    private final com.vivanetpay.cash.CashAutoClose cashAutoClose;
     private final com.vivanetpay.summary.SummaryMailer summaryMailer;
 
     private AppContext(Builder b) {
@@ -142,6 +143,7 @@ public final class AppContext implements AutoCloseable {
                 .clientSecretsPath(), secretStore);
         this.dailySummaryScheduler = new com.vivanetpay.summary.DailySummaryScheduler(settingsRepository,
                 dailySummaryService, () -> summaryMailer, clock);
+        this.cashAutoClose = new com.vivanetpay.cash.CashAutoClose(settingsRepository, cashShiftService, clock);
     }
 
     public static Builder builder(AppConfig config) {
@@ -229,6 +231,8 @@ public final class AppContext implements AutoCloseable {
     public com.vivanetpay.cash.CashShiftService cashShiftService() { return cashShiftService; }
     public com.vivanetpay.summary.DailySummaryService dailySummaryService() { return dailySummaryService; }
     public com.vivanetpay.summary.DailySummaryScheduler dailySummaryScheduler() { return dailySummaryScheduler; }
+
+    public com.vivanetpay.cash.CashAutoClose cashAutoClose() { return cashAutoClose; }
     public com.vivanetpay.summary.SummaryMailer summaryMailer() { return summaryMailer; }
 
     /** Cierre ordenado: conectores → ingesta → voz. */

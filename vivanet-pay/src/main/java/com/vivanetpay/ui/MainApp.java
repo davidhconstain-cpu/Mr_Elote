@@ -152,6 +152,7 @@ public class MainApp extends Application implements UiContext.Shell {
         }
         ipWatch.scheduleWithFixedDelay(this::checkLicense, 1, 1, java.util.concurrent.TimeUnit.HOURS);
         ipWatch.scheduleWithFixedDelay(this::tickDailySummary, 2, 1, java.util.concurrent.TimeUnit.MINUTES);
+        ipWatch.scheduleWithFixedDelay(this::tickCashAutoClose, 1, 1, java.util.concurrent.TimeUnit.MINUTES);
         Log.L.info("Interfaz lista (bandeja: {}, minimizado: {})", trayInstalled, minimized);
     }
 
@@ -340,6 +341,30 @@ public class MainApp extends Application implements UiContext.Shell {
 
     /** Día (yyyy-MM-dd) del último aviso de que el resumen no se pudo enviar: uno por día. */
     private String lastSummaryWarningDay;
+
+    /** En el hilo del vigilante, cada minuto: cierra el turno de caja que quedó abierto pasada la hora límite. */
+    private void tickCashAutoClose() {
+        java.util.Optional<com.vivanetpay.cash.CashShift> closed;
+        try {
+            closed = ctx.app.cashAutoClose().tick();
+        } catch (RuntimeException e) {
+            // una excepción cancelaría la tarea programada: se registra y se reintenta en un minuto
+            Log.L.warn("Cierre automático de caja fallido: {}", e.getClass().getSimpleName());
+            return;
+        }
+        closed.ifPresent(s -> Platform.runLater(() -> {
+            if (exiting.get()) {
+                return;
+            }
+            if (trayInstalled) {
+                tray.notify("Turno de caja cerrado", "Se cerró automáticamente el turno de " + s.cashier()
+                        + ". Revísalo en Caja → Últimos cierres.", false);
+            }
+            if (window != null) {
+                window.refreshCurrent();
+            }
+        }));
+    }
 
     /** En el hilo del vigilante, cada minuto. */
     private void tickDailySummary() {

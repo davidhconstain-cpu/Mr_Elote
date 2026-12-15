@@ -134,6 +134,8 @@ La pantalla también indica el motor de voz que usa el equipo.
 
 Los totales del cierre quedan fijos; en **Últimos cierres** puede volver a ver y copiar cualquiera.
 
+**Cierre automático:** viene activado a las **03:00**. Si a esa hora sigue abierto un turno, Vivanet Pay lo cierra solo, con hora de cierre 03:00 y sin el valor del cajero (no hay cuadre); queda en **Últimos cierres** con la observación «Cierre automático a las 03:00». Si el computador estaba apagado, el turno se cierra al volver a abrir Vivanet Pay, igual con hora 03:00. Puede cambiar la hora o desactivarlo en **Caja**, debajo del turno actual.
+
 **Resumen diario al dueño**
 
 Cada día, a la hora elegida, Vivanet Pay envía un correo con: total confirmado por banco, comparación con el día anterior, pago más grande, cierres de caja con sus diferencias y lo que falta revisar.

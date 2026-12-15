@@ -86,10 +86,17 @@ public final class CashShiftService {
      * @param declaredTotal lo que el cajero registró en transferencias (null si no lo indica)
      */
     public CashShift close(long shiftId, Long declaredTotal, String note, String actor) {
+        return closeAt(shiftId, declaredTotal, note, actor, clock.instant());
+    }
+
+    /**
+     * Cierra el turno con hora de cierre {@code now} (el cierre automático usa la hora límite, aunque el equipo
+     * estuviera apagado y se cierre después). Los totales se calculan sobre [apertura, now).
+     */
+    CashShift closeAt(long shiftId, Long declaredTotal, String note, String actor, Instant now) {
         if (declaredTotal != null && (declaredTotal < 0 || declaredTotal > CopAmount.MAX_REASONABLE)) {
             throw new ShiftException("El valor registrado no es válido.");
         }
-        Instant now = clock.instant();
         return db.inTransaction(c -> {
             CashShift s = repo.find(c, shiftId).orElseThrow(() -> new ShiftException("El turno ya no existe."));
             if (!s.isOpen()) {

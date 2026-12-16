@@ -58,7 +58,15 @@ public final class DashboardScreen implements Screen {
         confirmed.setMaxWidth(Double.MAX_VALUE);
         unconfirmed.setMaxWidth(Double.MAX_VALUE);
 
-        VBox content = new VBox(12, Ui.title("Tablero"), day, cards,
+        Button mini = new Button("Ventana pequeña");
+        mini.setOnAction(e -> ctx.shell.toggleMiniWindow());
+        mini.setTooltip(new javafx.scene.control.Tooltip(
+                "Muestra el total del día y el último pago en una ventanita en la esquina, siempre visible"));
+        javafx.scene.layout.Region grow = new javafx.scene.layout.Region();
+        HBox.setHgrow(grow, Priority.ALWAYS);
+        HBox titleBar = new HBox(10, Ui.title("Tablero"), grow, mini);
+        titleBar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        VBox content = new VBox(12, titleBar, day, cards,
                 new HBox(10, pending, goPending),
                 Ui.heading("Último evento"), lastEvent,
                 Ui.heading("Desglose por entidad"), banks,

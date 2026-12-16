@@ -27,6 +27,10 @@ public final class TrayController {
 
         void toggleMute();
 
+        /** Muestra u oculta la ventana pequeña de esquina. */
+        default void toggleMiniWindow() {
+        }
+
         void exit();
     }
 
@@ -63,6 +67,9 @@ public final class TrayController {
         exit.addActionListener(e -> actions.exit());
         connectorsMenu.add(disabled("Sin información"));
         menu.add(open);
+        MenuItem mini = new MenuItem("Ventana pequeña");
+        mini.addActionListener(e -> actions.toggleMiniWindow());
+        menu.add(mini);
         menu.addSeparator();
         menu.add(captureItem);
         menu.add(muteItem);

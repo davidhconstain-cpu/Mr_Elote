@@ -40,6 +40,8 @@ public class MainApp extends Application implements UiContext.Shell {
     private MainWindow window;
     private TrayController tray;
     private boolean trayInstalled;
+    private MiniWindow mini;
+    private boolean miniLoading;
     private boolean minimizeToTray = true;
     private boolean trayHintShown;
     private final List<AppEventBus.Subscription> subscriptions = new ArrayList<>();
@@ -123,6 +125,11 @@ public class MainApp extends Application implements UiContext.Shell {
             }
 
             @Override
+            public void toggleMiniWindow() {
+                Platform.runLater(MainApp.this::toggleMiniWindow);
+            }
+
+            @Override
             public void exit() {
                 Platform.runLater(() -> {
                     showWindow();
@@ -138,8 +145,13 @@ public class MainApp extends Application implements UiContext.Shell {
         Background.run(() -> {
             minimizeToTray = ctx.prefs.getBoolean(UiPreferences.MINIMIZE_TO_TRAY, true);
             applySavedVoiceSettings();
-            return Boolean.TRUE;
-        }, ok -> updateTray(), e -> Log.L.warn("No se pudieron leer las preferencias: {}", e.getMessage()));
+            return ctx.prefs.getBoolean(UiPreferences.MINI_WINDOW, false);
+        }, miniOpen -> {
+            updateTray();
+            if (miniOpen) {
+                setMiniWindow(true, false);
+            }
+        }, e -> Log.L.warn("No se pudieron leer las preferencias: {}", e.getMessage()));
         Background.run(() -> Theme.Mode.parse(ctx.prefs.getString(UiPreferences.THEME, null)), Theme::setMode,
                 e -> Log.L.warn("No se pudo leer el tema guardado: {}", e.getMessage()));
         updateTray();
@@ -153,6 +165,9 @@ public class MainApp extends Application implements UiContext.Shell {
         ipWatch.scheduleWithFixedDelay(this::checkLicense, 1, 1, java.util.concurrent.TimeUnit.HOURS);
         ipWatch.scheduleWithFixedDelay(this::tickDailySummary, 2, 1, java.util.concurrent.TimeUnit.MINUTES);
         ipWatch.scheduleWithFixedDelay(this::tickCashAutoClose, 1, 1, java.util.concurrent.TimeUnit.MINUTES);
+        // la ventana pequeña también se refresca sola (cambio de día, pagos revisados desde otra pantalla)
+        ipWatch.scheduleWithFixedDelay(() -> Platform.runLater(this::refreshMiniWindow), 30, 30,
+                java.util.concurrent.TimeUnit.SECONDS);
         Log.L.info("Interfaz lista (bandeja: {}, minimizado: {})", trayInstalled, minimized);
     }
 
@@ -190,7 +205,10 @@ public class MainApp extends Application implements UiContext.Shell {
             t.setDaemon(true);
             return t;
         });
-        ipWatch.scheduleWithFixedDelay(watcher::check, 5, 30, java.util.concurrent.TimeUnit.SECONDS);
+        if (ctx.app.config().enabledConnectors().contains(com.vivanetpay.domain.ConnectorType.ANDROID_WEBHOOK)) {
+            // vigilar la IP solo con el receptor del celular activo; el ejecutor sirve también a licencia, resumen y caja
+            ipWatch.scheduleWithFixedDelay(watcher::check, 5, 30, java.util.concurrent.TimeUnit.SECONDS);
+        }
     }
 
     /** Siempre en el hilo de JavaFX. */
@@ -278,8 +296,62 @@ public class MainApp extends Application implements UiContext.Shell {
                 if (window != null) {
                     window.refreshCurrent();
                 }
+                refreshMiniWindow();
             });
         }
+    }
+
+    // ---- Ventana pequeña de esquina ----
+
+    @Override
+    public void toggleMiniWindow() {
+        setMiniWindow(mini == null || !mini.isShowing(), true);
+    }
+
+    /** Siempre en el hilo de JavaFX. */
+    private void setMiniWindow(boolean show, boolean remember) {
+        if (exiting.get() || ctx == null) {
+            return;
+        }
+        if (show) {
+            if (mini == null) {
+                mini = new MiniWindow(this::showWindow, () -> rememberMiniWindow(false));
+            }
+            mini.show();
+            refreshMiniWindow();
+        } else if (mini != null) {
+            mini.hide();
+        }
+        if (remember) {
+            rememberMiniWindow(show);
+        }
+    }
+
+    private void rememberMiniWindow(boolean open) {
+        Background.execute(() -> {
+            try {
+                ctx.prefs.put(UiPreferences.MINI_WINDOW, open);
+            } catch (RuntimeException e) {
+                Log.L.warn("No se pudo guardar la preferencia de la ventana pequeña: {}", e.getMessage());
+            }
+        });
+    }
+
+    /** Siempre en el hilo de JavaFX; lee el resumen del día fuera de él. */
+    private void refreshMiniWindow() {
+        if (mini == null || !mini.isShowing() || exiting.get() || miniLoading) {
+            return;
+        }
+        miniLoading = true;
+        Background.run(() -> ctx.app.dashboardService().today(), s -> {
+            miniLoading = false;
+            if (mini != null) {
+                mini.update(s);
+            }
+        }, e -> {
+            miniLoading = false;
+            Log.L.warn("No se pudo actualizar la ventana pequeña: {}", e.getMessage());
+        });
     }
 
     private void notifyUser(String title, String message, boolean error) {
@@ -529,6 +601,9 @@ public class MainApp extends Application implements UiContext.Shell {
         }
         if (tray != null) {
             tray.remove();
+        }
+        if (mini != null) {
+            mini.hide();
         }
         Thread closer = new Thread(() -> {
             try {

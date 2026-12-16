@@ -7,6 +7,8 @@ public final class UiPreferences {
     public static final String MINIMIZE_TO_TRAY = "ui.minimizeToTray";
     public static final String START_WITH_WINDOWS = "ui.startWithWindows";
     public static final String THEME = "ui.theme";
+    /** La ventana pequeña de esquina estaba abierta: se vuelve a abrir al iniciar. */
+    public static final String MINI_WINDOW = "ui.miniWindow";
     public static final String VOICE_ENABLED = "voice.enabled";
     public static final String VOICE_VOLUME = "voice.volume";
     public static final String VOICE_RATE = "voice.rate";

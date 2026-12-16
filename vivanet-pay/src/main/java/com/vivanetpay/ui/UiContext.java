@@ -24,6 +24,10 @@ public final class UiContext {
         /** La licencia cambió (p. ej. se activó un código): arrancar o detener la captura según corresponda. */
         default void onLicenseChanged(com.vivanetpay.licensing.LicenseInfo info) {
         }
+
+        /** Muestra u oculta la ventana pequeña de esquina. */
+        default void toggleMiniWindow() {
+        }
     }
 
     public final AppContext app;

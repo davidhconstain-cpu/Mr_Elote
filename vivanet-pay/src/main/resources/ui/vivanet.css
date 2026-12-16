@@ -78,6 +78,10 @@
 .section-heading { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -vp-text; }
 .muted, .label.muted { -fx-text-fill: -vp-muted; }
 .big-number { -fx-font-size: 34px; -fx-font-weight: bold; }
+/* ventana pequeña de esquina */
+.mini-window { -fx-background-color: -vp-surface; -fx-border-color: -vp-ok; -fx-border-width: 0 0 0 5; }
+.mini-total { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: -vp-ok; }
+.mini-pending { -fx-text-fill: -vp-warn; -fx-font-weight: bold; }
 
 .card { -fx-background-color: -vp-surface; -fx-background-radius: 6; -fx-border-radius: 6; -fx-border-width: 2; }
 .card-ok { -fx-border-color: -vp-ok; }

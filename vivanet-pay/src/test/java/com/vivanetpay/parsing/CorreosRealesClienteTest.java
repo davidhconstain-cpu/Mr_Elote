@@ -75,7 +75,13 @@ class CorreosRealesClienteTest {
 
     @Test
     void elFiltroDeGmailAceptaLosRemitentesDeLosBancos() {
-        GmailSettings s = GmailSettings.from(Map.of(), dir);
+        GmailSettings porDefecto = GmailSettings.from(Map.of(), dir);
+        assertThat(porDefecto.query()).as("por defecto solo Nequi").isEqualTo("from:(nequi.com.co) newer_than:2d");
+        assertThat(GmailSettingsAccess.allowed(porDefecto,
+                "Alertas y Notificaciones <alertasynotificaciones@an.notificacionesbancolombia.com>")).isFalse();
+
+        GmailSettings s = GmailSettings.from(Map.of("senders", "nequi.com.co, "
+                + String.join(", ", GmailSettings.BANCOLOMBIA_SENDERS)), dir);
         assertThat(s.query()).contains("notificacionesbancolombia.com");
         assertThat(GmailSettingsAccess.allowed(s,
                 "Alertas y Notificaciones <alertasynotificaciones@an.notificacionesbancolombia.com>")).isTrue();

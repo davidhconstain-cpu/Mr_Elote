@@ -29,7 +29,7 @@ import java.util.Set;
  * <p>
  * Claves y valores por defecto (los marcados DP-xx son PROVISIONALES):
  * <pre>
- * connectors.enabled=gmail,android        (lista; "none" = ninguno)
+ * connectors.enabled=gmail                (lista: gmail, android; "none" = ninguno)
  * connector.&lt;tipo&gt;.&lt;clave&gt;=...             (ajustes no secretos del conector)
  * policy.automaticValidation=true          (DP-01 decidida; false = modo conservador)
  * policy.trustedSources=ANDROID_NEQUI,GMAIL (DP-01; vacío explícito = ninguna fuente)
@@ -296,8 +296,11 @@ public final class AppConfig {
         return getBoolean("license.enforce", true);
     }
 
-    /** Por defecto arrancan ambos: Gmail sin credenciales queda REQUIERE_AUTORIZACION (sin red) y Android escucha en 127.0.0.1. */
-    public static final String DEFAULT_CONNECTORS = "gmail,android";
+    /**
+     * Por defecto solo Gmail (pagos de Nequi Negocios / Bre-B por correo; decisión del propietario, 16/12/2026). El
+     * receptor del celular (MacroDroid) se vuelve a activar con {@code connectors.enabled=gmail,android}.
+     */
+    public static final String DEFAULT_CONNECTORS = "gmail";
 
     /** Conectores habilitados ({@code connectors.enabled=gmail,android}; {@code none} no arranca ninguno). */
     public List<ConnectorType> enabledConnectors() {

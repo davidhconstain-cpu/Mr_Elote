@@ -8,8 +8,9 @@ Este manual es para el dueño o la persona encargada de caja. Explica qué hace 
 
 Vivanet Pay corre en su computador con Windows. Busca avisos de transferencias entrantes y los organiza:
 
-- **Notificaciones de Nequi** que llegan al celular Android de la caja (con la ayuda de la app MacroDroid).
-- **Correos** de Nequi y Bancolombia que llegan a una cuenta de Gmail autorizada.
+- **Correos de Nequi Negocios** (pagos por la llave Bre-B) que llegan a una cuenta de Gmail autorizada. Vivanet Pay revisa el correo cada 20 segundos.
+
+> Por ahora solo se leen los correos de **Nequi**. El canal del celular Android (MacroDroid) y los correos de Bancolombia están **desactivados**; el proveedor puede volver a activarlos si el negocio los necesita (`connectors.enabled=gmail,android` y la lista de remitentes de Gmail en la configuración).
 
 Por cada aviso, Vivanet Pay guarda el monto, la entidad, el remitente y la referencia cuando el aviso los trae. Después lo muestra en el **Tablero** y en el **Historial**, y puede anunciarlo por voz.
 
@@ -41,7 +42,7 @@ Sus datos (la base de datos, los registros y los respaldos) se guardan en `%APPD
 
 1. **Abra Vivanet Pay.** Se abre en el **Tablero**.
 2. **Inicio automático** (opcional): vaya a **Configuración** y marque *"Iniciar Vivanet Pay al iniciar sesión en Windows"*. Así la aplicación arranca sola cada vez que enciende el computador, en segundo plano.
-3. **Conectores**: el proveedor debe dejar listos los conectores (Gmail y/o Android). Gmail y Android arrancan por defecto (Gmail queda en *Requiere autorización* hasta que lo autorice). Si la pantalla dice *"No hay conectores activos"*, alguien los desactivó en la configuración; comuníquese con el proveedor.
+3. **Conectores**: el proveedor debe dejar listo el conector de Gmail, que arranca por defecto (queda en *Requiere autorización* hasta que lo autorice). Si la pantalla dice *"No hay conectores activos"*, alguien los desactivó en la configuración; comuníquese con el proveedor.
 4. **Voz**: vaya a **Voz** y pulse **Probar voz**. Debe escuchar una frase de prueba. Si no suena, revise el volumen de Windows y la sección 9.
 
 ---
@@ -59,8 +60,9 @@ Es la pantalla de inicio. Muestra el día de hoy según la hora de Colombia:
 - **Pendientes**: cuántos avisos esperan su revisión. Con el botón **Ir a Pendientes** pasa directamente a esa pantalla.
 - **Último evento**: el aviso más reciente.
 - **Desglose por entidad**: una tabla con cada banco o entidad y sus dos columnas, *Confirmado* y *Por verificar*.
-- **Conectores**: el estado de cada fuente (Gmail, Android).
+- **Conectores**: el estado de cada fuente (Gmail).
 - **Última sincronización**: cuándo se revisó por última vez el correo.
+- **Ventana pequeña** (botón arriba a la derecha): abre una ventanita **siempre visible en la esquina inferior derecha** con el total confirmado del día, el último pago (monto, nombre y hora) y, si hay, los pagos por verificar. Se puede arrastrar a otra esquina; con doble clic o **Abrir** vuelve a la ventana completa; se cierra con su X o pulsando otra vez el botón. Si queda abierta, Vivanet Pay la vuelve a mostrar al iniciar. Es opcional.
 
 > Los totales "Por verificar" no son dinero recibido. Son avisos pendientes de comprobar.
 
@@ -250,6 +252,7 @@ Mientras la voz está silenciada, Vivanet Pay sigue registrando los pagos y mues
 El icono de Vivanet Pay está junto al reloj de Windows. Desde su menú puede:
 
 - **Abrir Vivanet Pay**: muestra la ventana.
+- **Ventana pequeña**: muestra u oculta la ventanita de la esquina (vea 4.1).
 - **Pausar captura** / **Reanudar captura**: detiene o reanuda la detección de pagos en todos los conectores.
 - **Silenciar voz** / **Activar voz**.
 - **Estado de conectores**: el estado de cada fuente.
@@ -337,10 +340,10 @@ Sí. En el Historial, **Exportar a Excel…** guarda un archivo `.xlsx` o un CSV
 Los movimientos no se borran desde la aplicación. Los registros (logs) se conservan 30 días. Los respaldos se conservan hasta que los borre manualmente. La política final de conservación está pendiente de decisión.
 
 **¿La aplicación necesita Internet?**
-Sí, para recibir correos de Gmail. El celular y el computador deben estar en la misma red Wi-Fi para el canal Android.
+Sí, para recibir los correos de Nequi en Gmail.
 
 **¿Qué pasa si el computador se apaga?**
-Mientras esté apagado, Vivanet Pay no recibe avisos. Los correos de Gmail que llegaron en ese tiempo se leen al volver a iniciar la aplicación. Los avisos del celular que no alcanzaron el computador dependen de que MacroDroid los reintente (ver [`MACRODROID.md`](MACRODROID.md)). **No anuncia por voz los avisos antiguos** (de más de 15 minutos).
+Mientras esté apagado, Vivanet Pay no recibe avisos. Los correos de Gmail que llegaron en ese tiempo se leen al volver a iniciar la aplicación. **No anuncia por voz los avisos antiguos** (de más de 15 minutos).
 
 **¿Por qué los importes no tienen decimales?**
 Vivanet Pay trabaja en pesos enteros, como `$125.000`. Un aviso con centavos no se redondea: pasa a revisión.

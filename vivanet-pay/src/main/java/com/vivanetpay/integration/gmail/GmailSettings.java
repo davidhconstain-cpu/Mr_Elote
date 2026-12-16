@@ -21,8 +21,14 @@ import java.util.Map;
 public record GmailSettings(Path clientSecretsPath, String query, List<String> senders, Duration pollInterval,
                             int initialMax, Duration backoffBase, Duration backoffMax) {
 
-    public static final List<String> DEFAULT_SENDERS = List.of("nequi.com.co", "bancolombia.com.co",
-            "notificacionesbancolombia.com");
+    /**
+     * Por defecto solo Nequi (el negocio cobra solo con la llave de Nequi Negocios; decisión del propietario,
+     * 16/12/2026). Otros bancos se habilitan con la lista de remitentes del conector en config.properties, p. ej.
+     * {@link #BANCOLOMBIA_SENDERS}.
+     */
+    public static final List<String> DEFAULT_SENDERS = List.of("nequi.com.co");
+    /** Remitentes de Bancolombia, para volver a habilitarlos. */
+    public static final List<String> BANCOLOMBIA_SENDERS = List.of("bancolombia.com.co", "notificacionesbancolombia.com");
 
     public static GmailSettings from(Map<String, String> s, Path dataDir) {
         Path secrets = optional(s, "clientSecretsPath").map(Path::of)
@@ -40,7 +46,7 @@ public record GmailSettings(Path clientSecretsPath, String query, List<String> s
         }
         String query = optional(s, "query").orElse("from:(" + String.join(" OR ", senders) + ") newer_than:2d");
         return new GmailSettings(secrets, query, List.copyOf(senders),
-                Duration.ofSeconds(Math.max(5, num(s, "pollSeconds", 60))), (int) num(s, "initialMax", 50),
+                Duration.ofSeconds(Math.max(5, num(s, "pollSeconds", 20))), (int) num(s, "initialMax", 50),
                 Duration.ofSeconds(Math.max(1, num(s, "backoffBaseSeconds", 5))),
                 Duration.ofSeconds(Math.max(1, num(s, "backoffMaxSeconds", 900))));
     }

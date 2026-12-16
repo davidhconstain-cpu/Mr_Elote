@@ -113,7 +113,9 @@ class BootstrapTest {
     @Test
     void configuracionPorDefectoSegunLasDecisionesDelPropietario() {
         AppConfig c = AppConfig.of(dir, Map.of());
-        assertThat(c.enabledConnectors()).extracting(t -> t.configKey()).containsExactly("gmail", "android");
+        assertThat(c.enabledConnectors()).extracting(t -> t.configKey()).containsExactly("gmail");
+        assertThat(AppConfig.of(dir, Map.of("connectors.enabled", "gmail,android")).enabledConnectors())
+                .extracting(t -> t.configKey()).containsExactly("gmail", "android");
         assertThat(AppConfig.of(dir, Map.of("connectors.enabled", "none")).enabledConnectors()).isEmpty();
         // DP-01 decidida: confirmación automática de fuentes verificadas
         assertThat(c.policyConfig().automaticValidationEnabled()).isTrue();

@@ -186,7 +186,7 @@ class GmailConnectorTest {
         assertThat(connector.syncOnce()).isEqualTo(SyncOutcome.OK);
         assertThat(connector.state().status()).isEqualTo(ConnectorStatus.CONECTADO);
         assertThat(connector.state().lastSuccessAt()).isEqualTo(clock.instant());
-        assertThat(connector.nextDelayMillis()).isEqualTo(60_000L);
+        assertThat(connector.nextDelayMillis()).isEqualTo(20_000L);
     }
 
     @Test

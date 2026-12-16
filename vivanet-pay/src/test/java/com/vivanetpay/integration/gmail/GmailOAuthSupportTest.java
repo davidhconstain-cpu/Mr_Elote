@@ -71,11 +71,11 @@ class GmailOAuthSupportTest {
     @Test
     void settingsDefaultsAndSenderFilter() {
         GmailSettings s = GmailSettings.from(Map.of(), Path.of("data"));
-        assertThat(s.pollInterval().toSeconds()).isEqualTo(60);
+        assertThat(s.pollInterval().toSeconds()).isEqualTo(20);
         assertThat(s.query()).contains("nequi.com.co").contains("newer_than:2d");
         assertThat(s.clientSecretsPath()).isEqualTo(Path.of("data/gmail/client_secret.json"));
         assertThat(s.senderAllowed("Nequi <no-reply@nequi.com.co>")).isTrue();
-        assertThat(s.senderAllowed("alertas@notificaciones.bancolombia.com.co")).isTrue();
+        assertThat(s.senderAllowed("alertas@notificaciones.bancolombia.com.co")).as("por defecto solo Nequi").isFalse();
         assertThat(s.senderAllowed("x@evilnequi.com.co")).isFalse();
         assertThat(s.senderAllowed("x@nequi.com.co.evil.com")).isFalse();
         GmailSettings c = GmailSettings.from(Map.of("gmail.pollSeconds", "30", "clientSecretsPath", "/tmp/cs.json",

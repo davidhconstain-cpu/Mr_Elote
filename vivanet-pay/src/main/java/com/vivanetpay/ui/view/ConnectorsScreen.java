@@ -89,7 +89,7 @@ public final class ConnectorsScreen implements Screen {
     private void render(List<Snapshot> all) {
         list.getChildren().clear();
         if (all.isEmpty()) {
-            list.getChildren().add(Ui.text("No hay conectores activos. Por defecto arrancan Gmail y Android; "
+            list.getChildren().add(Ui.text("No hay conectores activos. Por defecto arranca Gmail; "
                     + "alguien los desactivó con connectors.enabled=none en config.properties dentro de " + ctx.app.config().dataDir() + "."));
         }
         if (!ctx.boot.missingProviders().isEmpty()) {

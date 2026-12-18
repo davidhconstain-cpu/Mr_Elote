@@ -150,6 +150,11 @@
     -fx-effect: dropshadow(gaussian, rgba(61, 255, 142, 0.22), 26, 0, 0, 0);
 }
 .card-warn { -fx-border-color: -vp-warn; -fx-border-width: 2; -fx-border-style: segments(8, 4); }
+.card-last { -fx-border-color: -vp-primary; -fx-border-width: 1; }
+.last-amount { -fx-font-size: 40px; -fx-text-fill: -vp-ok; }
+.card-last.card-warn { -fx-border-color: -vp-warn; -fx-border-width: 2; }
+.card-warn .last-amount { -fx-text-fill: -vp-warn; }
+.last-who { -fx-font-size: 20px; -fx-font-weight: bold; }
 .card-neutral { -fx-border-color: -vp-neutral; }
 
 /* fila "Conexión" del Tablero y de la ventana pequeña */

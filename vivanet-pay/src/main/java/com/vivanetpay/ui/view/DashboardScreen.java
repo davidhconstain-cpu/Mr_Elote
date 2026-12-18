@@ -26,7 +26,6 @@ public final class DashboardScreen implements Screen {
     private final Label confirmedCount = Ui.muted("");
     private final Label unconfirmedTotal = new Label();
     private final Label unconfirmedCount = Ui.muted("");
-    private final Label lastEvent = Ui.text("");
     private final Label lastSync = Ui.text("");
     private final Label pending = Ui.text("");
     private final Button goPending = new Button("Ir a Pendientes");
@@ -66,15 +65,93 @@ public final class DashboardScreen implements Screen {
         HBox.setHgrow(grow, Priority.ALWAYS);
         HBox titleBar = new HBox(10, Ui.title("Tablero"), grow, mini);
         titleBar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        VBox content = new VBox(16, titleBar, day, connectionRow(), cards,
+        recent.getColumns().add(Ui.col("Hora", 110, r -> hour(r.occurredAt())));
+        recent.getColumns().add(Ui.col("Monto", 150, r -> com.vivanetpay.ui.Formats.money(r.amount())));
+        recent.getColumns().add(Ui.col("Quién pagó", 280, r -> blank(r.sender()) ? "—" : r.sender().strip()));
+        recent.getColumns().add(Ui.col("Entidad", 140, r -> blank(r.bank()) ? "—" : r.bank()));
+        recent.setPrefHeight(300);
+        Ui.named(recent, "Pagos confirmados de hoy, del más reciente al más antiguo");
+
+        VBox content = new VBox(16, titleBar, day, connectionRow(), lastCard(), cards,
                 new HBox(10, pending, goPending),
-                Ui.heading("Último evento"), lastEvent,
+                Ui.heading("Pagos confirmados de hoy"), recent,
                 Ui.heading("Desglose por entidad"), banks,
                 Ui.heading("Conectores"), connectors,
                 new HBox(6, Ui.heading("Última sincronización:"), lastSync));
         content.setPadding(new Insets(18));
         root.setContent(content);
         root.setFitToWidth(true);
+    }
+
+    /** Cuántos pagos confirmados de hoy se listan en el Tablero. */
+    static final int RECENT_LIMIT = 30;
+    private final TableView<com.vivanetpay.reporting.HistoryRow> recent =
+            Ui.table("Pagos confirmados de hoy", "Aún no hay pagos confirmados hoy");
+    private final Label lastAmount = new Label("—");
+    private final Label lastWho = new Label("Sin movimientos hoy todavía");
+    private final Label lastDetail = Ui.muted("Cuando llegue un pago aparecerá aquí al instante.");
+    private final VBox lastBox = new VBox(6);
+
+    /** Tarjeta grande con el último movimiento recibido (confirmado o por verificar). */
+    private Node lastCard() {
+        lastAmount.getStyleClass().add("big-number");
+        lastAmount.getStyleClass().add("last-amount");
+        lastWho.getStyleClass().add("last-who");
+        lastWho.setWrapText(true);
+        lastDetail.setWrapText(true);
+        VBox who = new VBox(4, lastWho, lastDetail);
+        HBox.setHgrow(who, Priority.ALWAYS);
+        HBox row = new HBox(24, lastAmount, who);
+        row.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        lastAmount.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        lastBox.getChildren().setAll(Ui.heading("Último movimiento recibido"), row);
+        lastBox.getStyleClass().addAll("card", "card-last");
+        lastBox.setPadding(new Insets(18, 24, 18, 24));
+        lastBox.setAccessibleRole(javafx.scene.AccessibleRole.TEXT);
+        return lastBox;
+    }
+
+    private void updateLast(com.vivanetpay.reporting.HistoryRow r) {
+        lastBox.getStyleClass().remove("card-warn");
+        if (r == null) {
+            lastAmount.setText("—");
+            lastWho.setText("Sin movimientos hoy todavía");
+            lastDetail.setText("Cuando llegue un pago aparecerá aquí al instante.");
+        } else {
+            lastAmount.setText(com.vivanetpay.ui.Formats.money(r.amount()));
+            lastWho.setText(blank(r.sender()) ? "Remitente no indicado" : r.sender().strip());
+            lastDetail.setText(lastDetailText(r));
+            if (!com.vivanetpay.domain.EventStatus.confirmedStatuses().contains(r.status())) {
+                lastBox.getStyleClass().add("card-warn");
+            }
+        }
+        lastBox.setAccessibleText("Último movimiento: " + lastAmount.getText() + ", " + lastWho.getText() + ". "
+                + lastDetail.getText());
+    }
+
+    /** "Nequi · 10:30:12 · ✔ Confirmado y anunciado" (función pura). */
+    static String lastDetailText(com.vivanetpay.reporting.HistoryRow r) {
+        StringBuilder b = new StringBuilder();
+        if (!blank(r.bank())) {
+            b.append(r.bank()).append(" · ");
+        }
+        b.append(hour(r.occurredAt())).append(" · ").append(com.vivanetpay.ui.Formats.status(r.status()));
+        return b.toString();
+    }
+
+    /** Solo la hora local (HH:mm:ss) de un instante. */
+    static String hour(java.time.Instant t) {
+        String s = com.vivanetpay.ui.Formats.time(t);
+        int space = s.lastIndexOf(' ');
+        return space > 0 ? s.substring(space + 1) : s;
+    }
+
+    private static boolean blank(String s) {
+        return s == null || s.isBlank();
+    }
+
+    private record Data(DashboardViewModel vm, com.vivanetpay.reporting.HistoryRow last,
+                        java.util.List<com.vivanetpay.reporting.HistoryRow> recent) {
     }
 
     private final Label connState = new Label("Conectado");
@@ -140,10 +217,15 @@ public final class DashboardScreen implements Screen {
     public void refresh() {
         Background.run(() -> {
             DashboardSummary s = ctx.app.dashboardService().today();
-            return DashboardViewModel.of(s, ctx.connectorStates());
-        }, vm -> {
-            model.update(vm);
-            updateConnection(vm);
+            java.util.List<com.vivanetpay.reporting.HistoryRow> rows = ctx.app.historyService().search(
+                    com.vivanetpay.reporting.HistoryFilter.builder().from(s.day()).to(s.day())
+                            .statuses(com.vivanetpay.domain.EventStatus.confirmedStatuses()).limit(RECENT_LIMIT).build());
+            return new Data(DashboardViewModel.of(s, ctx.connectorStates()), s.lastMovement(), rows);
+        }, d -> {
+            model.update(d.vm());
+            updateConnection(d.vm());
+            updateLast(d.last());
+            recent.getItems().setAll(d.recent());
         }, e -> ctx.shell.banner("No se pudo cargar el tablero: " + Ui.describe(e)));
     }
 
@@ -155,7 +237,6 @@ public final class DashboardScreen implements Screen {
         unconfirmedTotal.textProperty().bind(model.text(DashboardViewModel::unconfirmedTotal, ""));
         unconfirmedCount.textProperty().bind(model.text(DashboardViewModel::unconfirmedCount, ""));
         pending.textProperty().bind(model.text(DashboardViewModel::pendingText, ""));
-        lastEvent.textProperty().bind(model.text(DashboardViewModel::lastEventText, ""));
         lastSync.textProperty().bind(model.text(DashboardViewModel::lastSyncText, ""));
         goPending.visibleProperty().bind(model.hasPending());
         goPending.managedProperty().bind(goPending.visibleProperty());

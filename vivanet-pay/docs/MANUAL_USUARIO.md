@@ -53,12 +53,13 @@ La columna izquierda tiene el menú con las pantallas. Están en este orden: **T
 
 ### 4.1 Tablero
 
-Es la pantalla de inicio. Muestra el día de hoy según la hora de Colombia:
+Es la pantalla de inicio. Muestra el día de hoy según la hora de Colombia. Arriba aparece la fila **Nequi Negocios** con el estado de la conexión y la última revisión del correo:
 
 - **Confirmado hoy**: total y cantidad de pagos confirmados automáticamente por una fuente verificada o revisados por usted.
 - **Por verificar hoy**: total y cantidad de posibles pagos que aún no están confirmados.
 - **Pendientes**: cuántos avisos esperan su revisión. Con el botón **Ir a Pendientes** pasa directamente a esa pantalla.
-- **Último evento**: el aviso más reciente.
+- **Último movimiento recibido**: tarjeta grande con el monto, quién pagó, la entidad, la hora y el estado del pago más reciente. Si aún no está confirmado, la tarjeta se ve en ámbar.
+- **Pagos confirmados de hoy**: lista de los últimos 30 pagos confirmados del día (hora, monto, quién pagó y entidad), del más reciente al más antiguo.
 - **Desglose por entidad**: una tabla con cada banco o entidad y sus dos columnas, *Confirmado* y *Por verificar*.
 - **Conectores**: el estado de cada fuente (Gmail).
 - **Última sincronización**: cuándo se revisó por última vez el correo.

@@ -35,7 +35,7 @@ public final class Theme {
             return label;
         }
 
-        /** Valor guardado -> modo; cualquier valor desconocido o nulo = automático. */
+        /** Valor guardado -> modo; cualquier valor desconocido o nulo = oscuro (el diseño principal). */
         public static Mode parse(String stored) {
             if (stored != null) {
                 for (Mode m : values()) {
@@ -44,15 +44,15 @@ public final class Theme {
                     }
                 }
             }
-            return AUTOMATICO;
+            return OSCURO;
         }
     }
 
     static final String DARK_CLASS = "dark";
     private static final String STYLESHEET = "/ui/vivanet.css";
 
-    private static final ReadOnlyBooleanWrapper DARK = new ReadOnlyBooleanWrapper(false);
-    private static Mode mode = Mode.AUTOMATICO;
+    private static final ReadOnlyBooleanWrapper DARK = new ReadOnlyBooleanWrapper(true);
+    private static Mode mode = Mode.OSCURO;
     private static boolean systemDark;
     private static boolean listening;
 
@@ -77,7 +77,7 @@ public final class Theme {
     }
 
     public static void setMode(Mode m) {
-        mode = m == null ? Mode.AUTOMATICO : m;
+        mode = m == null ? Mode.OSCURO : m;
         DARK.set(resolve(mode, systemDark));
     }
 

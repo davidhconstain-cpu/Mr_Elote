@@ -10,7 +10,14 @@ import com.vivanetpay.ui.view.PendingScreen;
 import com.vivanetpay.ui.view.Screen;
 import com.vivanetpay.ui.view.SettingsScreen;
 import com.vivanetpay.ui.view.VoiceScreen;
+import javafx.animation.Animation;
+import javafx.animation.FadeTransition;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
+import javafx.scene.shape.Circle;
+import javafx.util.Duration;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
@@ -46,17 +53,16 @@ public final class MainWindow {
                 new ConnectorsScreen(ctx), new VoiceScreen(ctx), new SettingsScreen(ctx), new LicenseScreen(ctx), new DiagnosticsScreen(ctx)}) {
             screens.put(s.id(), s);
         }
-        VBox nav = new VBox(2);
+        VBox nav = new VBox(6);
         nav.getStyleClass().add("nav");
-        nav.setPrefWidth(190);
-        Label brand = new Label("Vivanet Pay");
-        brand.getStyleClass().add("nav-title");
-        nav.getChildren().add(brand);
+        nav.setPrefWidth(236);
+        nav.setMinWidth(236);
+        nav.getChildren().add(brand());
         int n = 0;
         for (Screen s : screens.values()) {
             n++;
-            ToggleButton b = new ToggleButton(s.title());
-            b.getStyleClass().add("nav-button");
+            ToggleButton b = new ToggleButton(s.title(), Icons.of(s.id(), 20));
+            b.getStyleClass().setAll("nav-button");
             b.setMaxWidth(Double.MAX_VALUE);
             b.setToggleGroup(group);
             b.setOnAction(e -> show(s.id()));
@@ -66,6 +72,9 @@ public final class MainWindow {
             buttons.put(s.id(), b);
             nav.getChildren().add(b);
         }
+        Region push = new Region();
+        VBox.setVgrow(push, Priority.ALWAYS);
+        nav.getChildren().addAll(push, statusCard());
         nav.setAccessibleText("Navegación principal");
         // evita des-seleccionar al pulsar de nuevo el botón activo
         group.selectedToggleProperty().addListener((o, old, now) -> {
@@ -95,6 +104,67 @@ public final class MainWindow {
             }
         });
         show("dashboard");
+    }
+
+    private final Label businessName = new Label("Avisos de pagos Nequi");
+    private final Label statusTitle = new Label("Iniciando…");
+    private final Label statusDetail = new Label("");
+    private final VBox statusBox = new VBox(6);
+
+    /** Logo verde con campana, nombre de la app y del negocio. */
+    private Node brand() {
+        StackPane logo = new StackPane(Icons.of("bell", 24));
+        logo.getStyleClass().add("brand-logo");
+        logo.setMinSize(44, 44);
+        logo.setPrefSize(44, 44);
+        logo.setMaxSize(44, 44);
+        Label name = new Label("Vivanet Pay");
+        name.getStyleClass().add("nav-title");
+        businessName.getStyleClass().add("brand-sub");
+        businessName.setWrapText(true);
+        VBox texts = new VBox(2, name, businessName);
+        HBox brand = new HBox(12, logo, texts);
+        brand.setAlignment(Pos.CENTER_LEFT);
+        brand.getStyleClass().add("brand");
+        return brand;
+    }
+
+    /** Tarjeta inferior de la barra lateral con el estado de la conexión. */
+    private Node statusCard() {
+        Circle dot = new Circle(4);
+        dot.getStyleClass().add("status-dot");
+        FadeTransition pulse = new FadeTransition(Duration.millis(900), dot);
+        pulse.setFromValue(1);
+        pulse.setToValue(0.25);
+        pulse.setAutoReverse(true);
+        pulse.setCycleCount(Animation.INDEFINITE);
+        pulse.play();
+        statusTitle.getStyleClass().add("status-title");
+        statusTitle.setWrapText(true);
+        statusTitle.setGraphic(dot);
+        statusTitle.setGraphicTextGap(8);
+        statusDetail.getStyleClass().add("status-detail");
+        statusDetail.setWrapText(true);
+        statusBox.getChildren().setAll(statusTitle, statusDetail);
+        statusBox.getStyleClass().add("status-card");
+        statusBox.setAccessibleRole(AccessibleRole.TEXT);
+        return statusBox;
+    }
+
+    /** Nombre del negocio bajo el logo (vacío = texto genérico). */
+    public void setBusinessName(String name) {
+        businessName.setText(name == null || name.isBlank() ? "Avisos de pagos Nequi" : name.strip());
+    }
+
+    /** Estado de la conexión en la tarjeta inferior de la barra lateral. */
+    public void setStatus(ConnectionStatus st) {
+        statusTitle.setText(st.title());
+        statusDetail.setText(st.detail());
+        statusBox.getStyleClass().remove("problem");
+        if (!st.ok()) {
+            statusBox.getStyleClass().add("problem");
+        }
+        statusBox.setAccessibleText("Conexión: " + st.title() + ". " + st.detail());
     }
 
     /** Ctrl+1..7 abren cada pantalla en el orden de la navegación. */

@@ -152,6 +152,8 @@ public class MainApp extends Application implements UiContext.Shell {
                 setMiniWindow(true, false);
             }
         }, e -> Log.L.warn("No se pudieron leer las preferencias: {}", e.getMessage()));
+        Background.run(() -> ctx.app.dailySummaryScheduler().config().businessName(), window::setBusinessName,
+                e -> Log.L.warn("No se pudo leer el nombre del negocio: {}", e.getMessage()));
         Background.run(() -> Theme.Mode.parse(ctx.prefs.getString(UiPreferences.THEME, null)), Theme::setMode,
                 e -> Log.L.warn("No se pudo leer el tema guardado: {}", e.getMessage()));
         updateTray();
@@ -318,6 +320,7 @@ public class MainApp extends Application implements UiContext.Shell {
                 mini = new MiniWindow(this::showWindow, () -> rememberMiniWindow(false));
             }
             mini.show();
+            updateTray();
             refreshMiniWindow();
         } else if (mini != null) {
             mini.hide();
@@ -376,6 +379,14 @@ public class MainApp extends Application implements UiContext.Shell {
         List<String> lines = ctx.connectorStates().stream()
                 .map(s -> s.type() + ": " + Formats.connectorStatus(s.status())).toList();
         tray.update(paused, muted, lines);
+        ConnectionStatus st = ConnectionStatus.of(ctx.connectorStates(),
+                ctx.app.config().getInt("connector.gmail.pollSeconds", 20));
+        if (window != null) {
+            window.setStatus(st);
+        }
+        if (mini != null) {
+            mini.setStatus(st);
+        }
     }
 
     private void showWindow() {

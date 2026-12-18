@@ -62,6 +62,9 @@ public class ScreenshotTool extends Application {
             public void onPreferencesChanged() { }
         };
         MainWindow w = new MainWindow(ctx);
+        this.ctx = ctx;
+        w.setBusinessName("Panadería La Esquina");
+        w.setStatus(ConnectionStatus.of(ctx.connectorStates(), 20));
         Scene scene = new Scene(w.root(), 1100, 720);
         Theme.followSystem();
         Theme.apply(scene);
@@ -79,10 +82,44 @@ public class ScreenshotTool extends Application {
         step(jobs, 0, w, scene, out);
     }
 
-    private void step(List<String[]> jobs, int n, MainWindow w, Scene scene, Path out) {
-        if (n >= jobs.size()) {
+    private UiContext ctx;
+
+    /** Captura la ventana pequeña de esquina (diseño oscuro) y termina. */
+    private void shootMini(Path out) {
+        Theme.setMode(Theme.Mode.OSCURO);
+        MiniWindow mini = new MiniWindow(() -> { }, () -> { });
+        mini.update(ctx.app.dashboardService().today());
+        mini.setStatus(new ConnectionStatus(true, "Conectado", ""));
+        mini.show();
+        PauseTransition p = new PauseTransition(Duration.millis(1200));
+        p.setOnFinished(e -> {
+            try {
+                java.lang.reflect.Field f = MiniWindow.class.getDeclaredField("stage");
+                f.setAccessible(true);
+                Scene sc = ((Stage) f.get(mini)).getScene();
+                save(sc.snapshot(null), new File(out.toFile(), "mini.png"));
+            } catch (Exception ex) {
+                throw new IllegalStateException(ex);
+            }
             Platform.exit();
             System.exit(0);
+        });
+        p.play();
+    }
+
+    private static void save(WritableImage img, File f) throws java.io.IOException {
+        BufferedImage bi = new BufferedImage((int) img.getWidth(), (int) img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < bi.getHeight(); y++) {
+            for (int x = 0; x < bi.getWidth(); x++) {
+                bi.setRGB(x, y, img.getPixelReader().getArgb(x, y));
+            }
+        }
+        javax.imageio.ImageIO.write(bi, "png", f);
+    }
+
+    private void step(List<String[]> jobs, int n, MainWindow w, Scene scene, Path out) {
+        if (n >= jobs.size()) {
+            shootMini(out);
             return;
         }
         String[] j = jobs.get(n);

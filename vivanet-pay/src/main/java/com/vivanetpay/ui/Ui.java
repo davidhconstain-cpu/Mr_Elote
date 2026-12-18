@@ -47,7 +47,7 @@ public final class Ui {
     public static VBox card(String styleClass, Node... children) {
         VBox box = new VBox(6, children);
         box.getStyleClass().addAll("card", styleClass);
-        box.setPadding(new Insets(14));
+        box.setPadding(new Insets(18, 22, 18, 22));
         return box;
     }
 

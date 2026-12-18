@@ -65,8 +65,8 @@ class UiModernizationTest {
         assertThat(Theme.resolve(Theme.Mode.OSCURO, false)).isTrue();
         assertThat(Theme.Mode.parse("OSCURO")).isEqualTo(Theme.Mode.OSCURO);
         assertThat(Theme.Mode.parse("claro")).isEqualTo(Theme.Mode.CLARO);
-        assertThat(Theme.Mode.parse("basura")).isEqualTo(Theme.Mode.AUTOMATICO);
-        assertThat(Theme.Mode.parse(null)).isEqualTo(Theme.Mode.AUTOMATICO);
+        assertThat(Theme.Mode.parse("basura")).isEqualTo(Theme.Mode.OSCURO);
+        assertThat(Theme.Mode.parse(null)).isEqualTo(Theme.Mode.OSCURO);
     }
 
     @Test

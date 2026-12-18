@@ -66,7 +66,7 @@ public final class DashboardScreen implements Screen {
         HBox.setHgrow(grow, Priority.ALWAYS);
         HBox titleBar = new HBox(10, Ui.title("Tablero"), grow, mini);
         titleBar.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-        VBox content = new VBox(12, titleBar, day, cards,
+        VBox content = new VBox(16, titleBar, day, connectionRow(), cards,
                 new HBox(10, pending, goPending),
                 Ui.heading("Último evento"), lastEvent,
                 Ui.heading("Desglose por entidad"), banks,
@@ -75,6 +75,50 @@ public final class DashboardScreen implements Screen {
         content.setPadding(new Insets(18));
         root.setContent(content);
         root.setFitToWidth(true);
+    }
+
+    private final Label connState = new Label("Conectado");
+    private final Label connDetail = Ui.muted("");
+    private final HBox connRow = new HBox(18);
+
+    /** Fila "Nequi Negocios · Conectado" con el estilo de tarjeta destacada. */
+    private Node connectionRow() {
+        Label letter = new Label("N");
+        letter.getStyleClass().add("nequi-letter");
+        javafx.scene.layout.StackPane tile = new javafx.scene.layout.StackPane(letter);
+        tile.getStyleClass().add("nequi-tile");
+        tile.setMinSize(52, 52);
+        tile.setPrefSize(52, 52);
+        tile.setMaxSize(52, 52);
+        Label name = new Label("Nequi Negocios");
+        name.getStyleClass().add("conn-name");
+        VBox texts = new VBox(4, name, connDetail);
+        HBox.setHgrow(texts, Priority.ALWAYS);
+        javafx.scene.shape.Circle dot = new javafx.scene.shape.Circle(4.5);
+        dot.getStyleClass().add("conn-dot");
+        connState.getStyleClass().add("conn-state");
+        connState.setGraphic(dot);
+        connState.setGraphicTextGap(8);
+        Button test = new Button("Ver conexión");
+        test.setOnAction(e -> ctx.shell.navigate("connectors"));
+        connState.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        test.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
+        texts.setMinWidth(0);
+        connDetail.setWrapText(true);
+        connRow.getChildren().setAll(tile, texts, connState, test);
+        connRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        connRow.getStyleClass().addAll("card", "card-ok");
+        connRow.setPadding(new Insets(20, 24, 20, 24));
+        return connRow;
+    }
+
+    private void updateConnection(DashboardViewModel vm) {
+        com.vivanetpay.ui.ConnectionStatus st = com.vivanetpay.ui.ConnectionStatus.of(ctx.connectorStates(),
+                ctx.app.config().getInt("connector.gmail.pollSeconds", 20));
+        connState.setText(st.title());
+        connDetail.setText("Correo de Gmail · última revisión: " + vm.lastSyncText());
+        connRow.getStyleClass().removeAll("card-ok", "card-warn", "problem");
+        connRow.getStyleClass().addAll(st.ok() ? java.util.List.of("card-ok") : java.util.List.of("card-warn", "problem"));
     }
 
     @Override
@@ -97,7 +141,10 @@ public final class DashboardScreen implements Screen {
         Background.run(() -> {
             DashboardSummary s = ctx.app.dashboardService().today();
             return DashboardViewModel.of(s, ctx.connectorStates());
-        }, model::update, e -> ctx.shell.banner("No se pudo cargar el tablero: " + Ui.describe(e)));
+        }, vm -> {
+            model.update(vm);
+            updateConnection(vm);
+        }, e -> ctx.shell.banner("No se pudo cargar el tablero: " + Ui.describe(e)));
     }
 
     /** Los controles se enlazan una vez al modelo observable; refresh() solo entrega datos nuevos. */
